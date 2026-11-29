@@ -3,14 +3,14 @@
    secours (l'application s'ouvre hors ligne avec la dernière version vue).
    Les fichiers de la page et les logos des équipes sont concernés ; les
    requêtes vers ushl.ca et les relais ne passent pas par ici. */
-const CACHE = 'poste-dg-v11';
+const CACHE = 'poste-dg-v12';
 const FICHIERS = [
   '.', 'index.html', 'manifest.webmanifest', 'icon.svg', 'css/style.css',
   'data/s21.js', 'data/releve.js',
   'js/config.js', 'js/reglements.js', 'js/ushl.js', 'js/moteur.js', 'js/etat.js', 'js/sources.js', 'js/ui.js',
   'js/contrats.js', 'js/app.js',
   'js/vues/club.js', 'js/vues/prolongation.js', 'js/vues/production.js', 'js/vues/plafond.js',
-  'js/vues/progression.js', 'js/vues/trios.js', 'js/vues/classement.js', 'js/vues/ligue.js',
+  'js/vues/progression.js', 'js/vues/trios.js', 'js/vues/classement.js', 'js/vues/equipe.js', 'js/vues/ligue.js',
   'js/vues/recotes.js', 'js/vues/echange.js', 'js/vues/comparateur.js', 'js/vues/ov.js', 'js/vues/reglages.js'
 ];
 

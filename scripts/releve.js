@@ -56,6 +56,14 @@ function verifier({equipes, patineurs, gardiens}){
   if (gardiens.length < 30) throw new Error(`${gardiens.length} gardiens seulement dans les statistiques`);
 }
 
+/* Calendrier du relevé précédent (si la page du calendrier ne répond pas). */
+function calendrierPrecedent(){
+  try {
+    const R = new Function(fs.readFileSync(SORTIE, 'utf8') + ';return USHL_RELEVE')();
+    return (R.calendrier || []).map(t => U.decompacter(U.CLES_MATCH, t));
+  } catch { return []; }
+}
+
 /* Une rangée par ligne : les enregistrements automatiques restent lisibles
    dans l'historique (un échange = deux lignes qui changent). */
 const lignes = (cles, liste) => liste.map(o => '  ' + JSON.stringify(U.compacter(cles, o))).join(',\n');
@@ -86,6 +94,9 @@ ${minutes}
 },
 reference: [
 ${lignes(U.CLES_XTRA, r.reference)}
+],
+calendrier: [
+${lignes(U.CLES_MATCH, r.calendrier)}
 ]
 };
 `;
@@ -101,6 +112,7 @@ ${lignes(U.CLES_XTRA, r.reference)}
   const statsG = await lireApi(U.REQUETES_API.gardiens);
   const pageClassement = await facultatif(lire(U.URLS_USHL.classement, {valider: t => U.parseClassement(t).length >= 30}));
   const pageXtra = await facultatif(lire(U.URLS_USHL.xtra, {valider: t => U.parseXtraLigue(t).length >= 100}));
+  const pageCalendrier = await facultatif(lire(U.URLS_USHL.calendrier, {valider: t => U.parseCalendrier(t).length >= 1000}));
   const r = {
     date: new Date().toISOString(),
     equipes: U.equipesDepuisApi(joueurs),
@@ -112,6 +124,9 @@ ${lignes(U.CLES_XTRA, r.reference)}
   const officiel = pageClassement ? U.parseClassement(pageClassement) : [];
   r.classementOfficiel = officiel.length >= 30;
   r.classement = r.classementOfficiel ? officiel : U.classementDepuisStats(r.patineurs, r.gardiens);
+
+  // calendrier : sans la page, on garde celui du relevé précédent plutôt qu'un calendrier vide
+  r.calendrier = pageCalendrier ? U.parseCalendrier(pageCalendrier) : calendrierPrecedent();
 
   const xtra = pageXtra ? U.parseXtraLigue(pageXtra) : [];
   r.dateMinutes = pageXtra ? U.dateXtra(pageXtra) : null;
@@ -125,6 +140,7 @@ ${lignes(U.CLES_XTRA, r.reference)}
   const nbJoueurs = Object.values(r.equipes).reduce((n, e) => n + e.length, 0);
   console.log(`  ${Object.keys(r.equipes).length} équipes, ${nbJoueurs} joueurs`);
   console.log(`  ${r.patineurs.length} patineurs et ${r.gardiens.length} gardiens (statistiques)`);
+  console.log(`  calendrier : ${r.calendrier.length} matchs, ${r.calendrier.filter(m => m.bv !== null).length} joués${pageCalendrier ? '' : ' (relevé précédent)'}`);
   console.log(`  classement ${r.classementOfficiel ? 'officiel' : 'calculé des décisions des gardiens'} : ${r.classement.length} équipes`);
   console.log(archive
     ? `  saison pas commencée : ${r.reference.length} joueurs de référence (XtraStats du ${r.dateMinutes})`

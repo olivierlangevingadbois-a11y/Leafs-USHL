@@ -428,6 +428,61 @@ tbody tr.resigne td.col-resign{background:#0d1830;}
 table.matrice input{width:58px; font-size:.72rem; padding:3px 5px; text-align:right;}
 table.matrice td, table.matrice th{padding:5px 7px;}
 
+/* Pages d'équipe */
+.eq-bandeau{display:flex; gap:6px; overflow-x:auto; scrollbar-width:thin; padding:2px 2px 12px; margin-bottom:16px;
+  border-bottom:1px solid var(--line);}
+.eq-choix{display:flex; flex-direction:column; align-items:center; gap:4px; flex:none; width:62px; padding:8px 4px 6px;
+  background:var(--panel); border-color:var(--line); color:var(--txt-dim); font-family:var(--font-data); font-size:.62rem;
+  letter-spacing:.5px; border-radius:8px;}
+.eq-choix:hover{background:var(--panel2); border-color:var(--bleu); color:var(--txt);}
+.eq-choix.actif{background:var(--bleu-fonce); border-color:var(--bleu-vif); color:var(--accent-vif);}
+.eq-choix.mien span{color:var(--bleu-vif);}
+.eq-choix img.eq-logo, .eq-choix .eq-logo.logo-texte{width:34px; height:34px; margin:0;}
+.eq-tete{display:flex; align-items:center; gap:16px; padding:16px 18px; margin-bottom:16px; border-radius:var(--rayon);
+  background:linear-gradient(110deg, color-mix(in srgb, var(--equipe) 55%, #000) 0%, var(--panel) 75%); border:1px solid var(--line);
+  border-left:4px solid var(--equipe);}
+.eq-tete-logo{width:72px; height:72px; flex:none; display:grid; place-items:center;}
+.eq-tete-logo .logo-ecusson{width:100%; height:100%; object-fit:contain; filter:drop-shadow(0 4px 12px rgba(0,0,0,.5));}
+.eq-tete-logo .logo-texte{display:grid; place-items:center; width:100%; height:100%; border-radius:12px; background:var(--equipe);
+  font-family:var(--font-display); font-size:1.4rem; color:#fff;}
+.eq-tete h2{margin:0;}
+.eq-tete-fiche{font-family:var(--font-data); font-size:.8rem; color:var(--txt-dim); margin-top:4px;}
+.eq-tete-fiche b{color:var(--txt);}
+.eq-mien{margin-left:auto; font-family:var(--font-data); font-size:.62rem; text-transform:uppercase; letter-spacing:1px;
+  color:var(--bleu-vif); border:1px solid var(--bleu); border-radius:999px; padding:4px 10px;}
+.eq-onglets{margin-bottom:14px;}
+a.lien-equipe{color:inherit; text-decoration:none; display:inline-flex; align-items:center;}
+a.lien-equipe:hover{color:var(--bleu-vif); text-decoration:underline; text-underline-offset:3px;}
+
+/* Calendrier (grille de jours, à la manière d'une appli de club) */
+.cal-tete{display:flex; align-items:center; gap:8px; margin-bottom:12px; flex-wrap:wrap;}
+.cal-tete .note-outils{margin-left:auto;}
+.cal-periode{font-family:var(--font-body); font-size:1.05rem; font-weight:600; letter-spacing:.5px; background:var(--panel);
+  padding:6px 10px;}
+.cal-fleche{font-size:1.1rem; line-height:1; padding:6px 12px;}
+.cal-grille{display:grid; grid-template-columns:repeat(7, minmax(0, 1fr)); gap:5px;}
+.cal-case{position:relative; min-height:86px; border-radius:6px; padding:6px 7px; display:flex; flex-direction:column; gap:3px;
+  background:var(--panel); border:1px solid var(--line); color:var(--txt); text-decoration:none; overflow:hidden;}
+.cal-case.libre{background:#0e1524;}
+.cal-case.hors{background:transparent; border-color:transparent;}
+.cal-case.ext{background:#000; border-color:#1d2433;}
+.cal-case.dom{background:var(--fond); border-color:color-mix(in srgb, var(--fond) 70%, #fff); color:var(--texte);}
+a.cal-case:hover{filter:brightness(1.18); outline:1px solid var(--bleu-vif);}
+.cal-case.courant{box-shadow:0 0 0 2px var(--bad); }
+.cal-case.prochain{box-shadow:0 0 0 2px var(--bleu-vif);}
+.cal-jour{font-family:var(--font-data); font-size:.68rem; opacity:.8;}
+.cal-adv{display:flex; align-items:center; gap:5px; font-family:var(--font-body); font-size:1.02rem; letter-spacing:.5px; margin-top:auto;}
+.cal-adv b{font-weight:700;}
+.cal-adv img.cal-logo, .cal-adv .cal-logo.logo-texte{width:22px; height:22px; margin:0;}
+.cal-res{font-family:var(--font-data); font-size:.74rem; white-space:nowrap; opacity:.95;}
+.cal-res.res-V{font-weight:700;}
+.cal-case:not(.joue) .cal-res{opacity:.6; font-size:.64rem; text-transform:uppercase; letter-spacing:.5px;}
+.cal-legende{display:flex; gap:16px; flex-wrap:wrap; align-items:center; margin-top:12px; font-size:.8rem; color:var(--txt-dim);}
+.cal-legende span{display:inline-flex; align-items:center; gap:7px;}
+.pastille-leg{display:inline-block; width:16px; height:16px; border-radius:4px; border:1px solid rgba(255,255,255,.2);}
+.pastille-leg.ext{background:#000;}
+.pastille-leg.courant{background:transparent; box-shadow:0 0 0 2px var(--bad); border:none;}
+
 /* ---------- Petits écrans ---------- */
 @media (max-width:900px){
   .ech-colonnes{grid-template-columns:1fr;}
@@ -449,6 +504,15 @@ table.matrice td, table.matrice th{padding:5px 7px;}
   .comp-vs{display:none;}
   .ligue-filtres input[type=search]{flex:1 1 100%;}
   .barre-outils .note-outils{margin-left:0; flex-basis:100%;}
+  .cal-grille{gap:3px;}
+  .cal-case{min-height:64px; padding:4px 4px; border-radius:5px;}
+  .cal-adv{font-size:.8rem; gap:0;}
+  .cal-adv img.cal-logo, .cal-adv .cal-logo.logo-texte{display:none;}
+  .cal-res{font-size:.54rem; white-space:normal; letter-spacing:-.2px; line-height:1.25;}
+  .cal-case:not(.joue) .cal-res{display:none;}   /* l'anneau bleu signale déjà le prochain match */
+  .cal-tete .note-outils{flex-basis:100%; margin-left:0;}
+  .eq-tete{padding:12px;}
+  .eq-tete-logo{width:52px; height:52px;}
 }
 @media (prefers-reduced-motion:reduce){
   *{transition:none !important; animation:none !important; scroll-behavior:auto !important;}

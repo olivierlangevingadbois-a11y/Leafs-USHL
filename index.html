@@ -35,6 +35,7 @@
   <button class="actif" data-vue="club">Mon club</button>
   <button data-vue="progression">Progression</button>
   <button data-vue="trios">Trios</button>
+  <button data-vue="equipes">Équipes</button>
   <button data-vue="ligue">Ligue</button>
   <button data-vue="echange">Échange</button>
   <button data-vue="analyse">Analyse</button>
@@ -49,6 +50,7 @@
     <div class="sommaire" id="alignSommaire"></div>
     <div class="sous-nav" role="tablist" aria-label="Mon club">
       <button class="actif" data-sous="alignement">Formation</button>
+      <button data-sous="calendrierclub">Calendrier</button>
       <button data-sous="production">Production</button>
       <button data-sous="plafond">Plafond</button>
     </div>
@@ -71,6 +73,10 @@
           <div id="transfListe"></div>
         </div>
       </details>
+    </div>
+
+    <div class="sous-vue" id="sous-calendrierclub">
+      <div id="calendrierClub"></div>
     </div>
 
     <div class="sous-vue" id="sous-production">
@@ -113,6 +119,12 @@
     </div>
     <div id="triosAlerte"></div>
     <div class="trios-grille" id="triosZone"></div>
+  </section>
+
+  <!-- ================= ÉQUIPES : un tableau de bord par club ================= -->
+  <section class="vue" id="vue-equipes">
+    <div class="eq-bandeau" id="equipesBandeau" role="group" aria-label="Choisir une équipe"></div>
+    <div id="equipePage"></div>
   </section>
 
   <!-- ================= LIGUE : classement, joueurs (cotes ou statistiques), recotes ================= -->
@@ -344,6 +356,7 @@
 <script src="js/vues/progression.js"></script>
 <script src="js/vues/trios.js"></script>
 <script src="js/vues/classement.js"></script>
+<script src="js/vues/equipe.js"></script>
 <script src="js/vues/ligue.js"></script>
 <script src="js/vues/recotes.js"></script>
 <script src="js/vues/echange.js"></script>
