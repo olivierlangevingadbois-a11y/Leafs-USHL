@@ -122,6 +122,7 @@ function vueCourante(){
 }
 function ouvrirDepuisAdresse(){
   const [vue, sous] = location.hash.replace(/^#/, '').split('/');
+  if (vue === 'equipes' && sous && CLUBS[decodeURIComponent(sous)]) return choisirEquipe(decodeURIComponent(sous), {adresse: false});
   return (sous && vueDe(sous) === vue && ouvrirVue(sous, {adresse: false})) || (vue && ouvrirVue(vue, {adresse: false}));
 }
 function brancherNavigation(){

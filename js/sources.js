@@ -135,6 +135,7 @@ async function enParallele(elements, max, tache){
 /* ---------- Actualisation ----------
    Rend le rapport {principal, secondaires} de ce qui a été lu. */
 const pagesValides = {
+  calendrier: t => parseCalendrier(t).length >= 1000,
   classement: t => parseClassement(t).length >= 30,
   xtra: t => /XtraStats/i.test(t) && parseXtraLigue(t).length >= 100
 };
@@ -175,6 +176,12 @@ async function actualiserLigue(){
   if (!resultat) throw new Error(manques.join(', '));
   if (manques.length) resultat.manques = manques;
   return resultat;
+}
+async function actualiserCalendrier(){
+  const matchs = parseCalendrier(await lireViaRelais(URLS_USHL.calendrier, {valider: pagesValides.calendrier}));
+  const date = new Date().toISOString();
+  poserCalendrier(matchs, {date});
+  majCache('calendrier', {date, matchs: matchs.map(m => compacter(CLES_MATCH, m))});
 }
 async function actualiserClassement(){
   const fiches = parseClassement(await lireViaRelais(URLS_USHL.classement, {valider: pagesValides.classement}));
@@ -223,6 +230,7 @@ async function executerActualisation(forcer){
     () => rapport.secondaires.push({nom, ok: true}),
     e => rapport.secondaires.push({nom, ok: false, raison: e.message})));
   if (!frais(cache.classement?.date, CONFIG.ttl.pages)) suivre('classement officiel', actualiserClassement());
+  if (!frais(cache.calendrier?.date, CONFIG.ttl.pages)) suivre('calendrier', actualiserCalendrier());
   if (!frais(cache.minutes?.date, CONFIG.ttl.pages)) suivre('minutes jouées', actualiserXtra());
   suivre('limites des gardiens', chargerLimites(forcer));
 

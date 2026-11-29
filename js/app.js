@@ -11,6 +11,8 @@ Object.assign(RENDUS, {
   progression: rendreProgression,
   trios: rendreTrios,
   classement: rendreClassement,
+  calendrierclub: () => rendreCalendrier(CONFIG.equipe, document.getElementById('calendrierClub'), 'club'),
+  equipes: rendreEquipe,
   joueurs: rendreLigue,
   recotes: () => { rendreRecotes(); rendreClassementRecotes(); },
   echange: rendreEchange,
@@ -125,6 +127,17 @@ function brancherTrios(){
     const txt = texteTrios();
     try { await navigator.clipboard.writeText(txt); flash('Trios copiés dans le presse-papiers'); }
     catch { window.prompt('Copie manuelle :', txt); }
+  });
+}
+function brancherEquipes(){
+  document.getElementById('equipesBandeau').addEventListener('click', e => {
+    const b = e.target.closest('button[data-equipe]');
+    if (b) choisirEquipe(b.dataset.equipe);
+  });
+  // un clic sur une équipe au classement ouvre sa page
+  document.getElementById('classementZone').addEventListener('click', e => {
+    const a = e.target.closest('a[data-equipe]');
+    if (a){ e.preventDefault(); choisirEquipe(a.dataset.equipe); }
   });
 }
 function brancherLigue(){
@@ -248,6 +261,7 @@ brancherNavigation();
 brancherClub();
 brancherTrios();
 brancherLigue();
+brancherEquipes();
 brancherEchange();
 brancherComparateur();
 brancherReglages();
@@ -288,7 +302,8 @@ window.__TML__ = {
   alertesDG, rendreAlertes, rendreAlignement, rendreTransferts, exporterCSV, ouvrirProlongation, fermerProlongation,
   rendreProduction, projectionPlafond, rendrePlafond, rendreProgression,
   litTrios, ecritTrios, autoTrios, rendreTrios, texteTrios,
-  classementTrie, rendreClassement, ETAT_LIGUE, joueursLigueFiltres, rendreLigue,
+  classementTrie, rendreClassement, ETAT_EQUIPE, choisirEquipe, rendreEquipe, rendreCalendrier, periodesSaison,
+  bilanCalendrier, matchsDe, jourCourant, poserCalendrier, parseCalendrier, CLES_MATCH, ficheCalendrier, ETAT_LIGUE, joueursLigueFiltres, rendreLigue,
   cotesY21De, baseS21, recotesEquipe, rendreRecotes, classementRecotes, texteClassementRecotes, rendreClassementRecotes,
   telechargerFichesEquipe,
   ECHANGE, projectionEchange, bilanClub, rendreEchange, resignatureStandard, salaireSaisonEchange, ovExact,

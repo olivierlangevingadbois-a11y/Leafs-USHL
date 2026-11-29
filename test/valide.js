@@ -1560,7 +1560,7 @@ const html = lireFichier('index.html')
     ok(rangs[1].textContent.includes('TORONTO') && rangs[1].textContent.includes('11'), '2e : TORONTO, 11 points (2×5+1)');
     ok(rangs[1].classList.contains('rangee-club'), 'Le club du DG est surligné');
     ok(rangs[2].textContent.includes('ST.LOUIS') && rangs[2].textContent.includes('8'), '3e : ST.LOUIS, 8 points');
-    ok(doc.getElementById('classEtat').textContent.includes('calculées'), 'Mention : fiches calculées');
+    ok(doc.getElementById('classEtat').textContent.includes('classement officiel non relu'), 'Mention : classement officiel non relu');
     egal(doc.getElementById('classGroupes').hidden, true, 'Sans classement officiel, pas de regroupement par association');
     egal(S.ETAT.fiche, 'TORONTO 5-2-1', 'La fiche du club suit');
     // le classement officiel arrive (Standings.php) : il remplace le calcul
@@ -2146,6 +2146,117 @@ const html = lireFichier('index.html')
     d.window.close();
   }
 
+  console.log('— Calendrier de la ligue (Schedule.php)');
+  {
+    // page abrégée, calquée sur la vraie : jours à venir d'abord, puis jours joués en ordre décroissant
+    const carte = (jour, matchs) => `<div class="card"><div class="card-header day-header p-0"><h5 class="mb-0 ml-2"> Jour: ${jour}</h5></div><div class="card-body p-1">`
+      + matchs.join('') + '</div></div>';
+    const joue = (num, vis, loc, bv, bl, prol) => `<div class = "col-sm-12 pb-1 pr-1 pl-1"><ul class="list-group"><li class="list-group-item p-1 border-0">
+      <a class="lien-noir" style="display:block; width:100%;" href="games.php?num=${num}">
+      <span><strong>${vis} à ${loc}</strong>
+        ${bv} - ${bl} ${prol ? '(PROL)' : ''}</span></a></li></ul></div>`;
+    const avenir = (vis, loc) => `<div class = "col-sm-12 pb-1 pr-1 pl-1"><ul class="list-group"><li class="list-group-item p-1 border-0 lien-noir"><span style="">${vis} à ${loc}</span></li></ul></div>`;
+    const pageCal = carte(4, [avenir('TORONTO', 'ST.LOUIS'), avenir('BOSTON', 'SANJOSE')])
+      + carte(5, [avenir('BOSTON', 'TORONTO')])
+      + carte(3, [joue(9, 'SANJOSE', 'TORONTO', 2, 5, false), joue(8, 'OTTAWA', 'BOSTON', 3, 3, true)])
+      + carte(2, [joue(4, 'TORONTO', 'BOSTON', 2, 3, true)])
+      + carte(1, [joue(1, 'TORONTO', 'OTTAWA', 3, 0, false), joue(2, 'BOSTON', 'SANJOSE', 1, 4, false)]);
+    const cal = S.parseCalendrier(pageCal);
+    egal(cal.length, 8, 'Huit matchs lus, joués et à venir');
+    tableauEgal(cal.map(m => m.jour), [1,1,2,3,3,4,4,5], 'Remis dans l\'ordre des jours');
+    const m9 = cal.find(m => m.num === 9);
+    tableauEgal([m9.vis, m9.loc, m9.bv, m9.bl, m9.prol], ['SANJOSE', 'TORONTO', 2, 5, false], 'Visiteur, local, score (visiteur-local)');
+    egal(cal.find(m => m.num === 4).prol, true, '«(PROL)» : prolongation');
+    const fut = cal.find(m => m.jour === 4 && m.vis === 'TORONTO');
+    tableauEgal([fut.loc, fut.bv, fut.num], ['ST.LOUIS', null, null], 'Match à venir : ni score ni sommaire (code ST.LOUIS compris)');
+    S.poserCalendrier(cal, {date: new Date().toISOString()});
+    egal(S.jourCourant(), 4, 'Jour en cours : le premier jour qui a un match à jouer');
+    const tor = S.matchsDe('TORONTO');
+    egal(tor.length, 5, 'Cinq matchs de TORONTO');
+    tableauEgal(tor.map(m => m.res), ['V', 'D', 'V', null, null], 'Résultats du point de vue de l\'équipe');
+    tableauEgal([tor[1].dom, tor[1].bp, tor[1].bc, tor[1].prol, tor[1].adv], [false, 2, 3, true, 'BOSTON'], 'Défaite en prolongation à l\'extérieur, 2-3');
+    tableauEgal([tor[2].dom, tor[2].bp, tor[2].bc], [true, 5, 2], 'Victoire à domicile 5-2 (score inversé pour le local)');
+    const fc = S.ficheCalendrier('TORONTO');
+    tableauEgal([fc.w, fc.l, fc.t, fc.otl, fc.pts, fc.gf, fc.ga, fc.serie], [2, 1, 0, 1, 5, 10, 5, 'W1'],
+      'Fiche du calendrier : défaite en prolongation = 1 point, série en cours');
+    egal(S.ETAT.fiche, 'TORONTO 2-1-0', 'Sans classement officiel ni statistiques, la fiche du club vient du calendrier');
+    egal(S.ficheEquipe('TORONTO').source, 'calendrier', 'Source : calendrier');
+    // classement officiel en retard d'un match sur le calendrier : la fiche du calendrier l'emporte pour cette équipe
+    S.poserClassement([{equipe:'TORONTO', conf:'Eastern', div:'Atlantic', gp:2, w:1, l:1, t:0, otl:1, pts:3, gf:5, ga:3, l10:'1-1-0', serie:'L1'},
+      {equipe:'BOSTON', conf:'Eastern', div:'Atlantic', gp:3, w:2, l:0, t:1, otl:0, pts:5, gf:7, ga:6, l10:'2-0-1', serie:'W1'}], {date: new Date().toISOString()});
+    egal(S.ficheEquipe('TORONTO').source, 'calendrier', 'TORONTO : le calendrier compte un match de plus que le classement officiel');
+    egal(S.ficheEquipe('TORONTO').div, 'Atlantic', 'La section vient du classement officiel');
+    egal(S.ficheEquipe('BOSTON').source, 'officiel', 'BOSTON : à égalité de matchs, la fiche officielle');
+    const bc = S.bilanCalendrier('TORONTO');
+    tableauEgal([bc.domicile, bc.exterieur, bc.dix, bc.serie], ['1-0-0', '1-1-0', '2-1-0', 'V1'], 'Bilan : domicile, extérieur, 10 derniers, série');
+
+    console.log('— Calendrier en grille (Mon club et pages d\'équipe)');
+    S.ouvrirVue('calendrierclub');
+    const zoneCal = doc.getElementById('calendrierClub');
+    egal(zoneCal.querySelectorAll('.cal-grille .cal-case').length, 7, 'Une semaine de 7 jours (la saison de l\'exemple en compte 5)');
+    const cases = [...zoneCal.querySelectorAll('.cal-case')];
+    ok(cases[0].classList.contains('ext') && cases[0].textContent.includes('@OTT') && cases[0].textContent.includes('V 3-0'),
+      'Jour 1 : à l\'extérieur, «@OTT», «V 3-0»');
+    ok(cases[1].textContent.includes('D 2-3 (P)'), 'Jour 2 : défaite en prolongation «D 2-3 (P)»');
+    ok(cases[2].classList.contains('dom') && cases[2].textContent.includes('SJS') && cases[2].textContent.includes('V 5-2'), 'Jour 3 : à domicile, couleur du club');
+    egal(cases[2].getAttribute('href'), S.URLS_USHL.match(9), 'Un match joué mène à son sommaire sur ushl.ca');
+    ok(cases[3].classList.contains('courant') && cases[3].classList.contains('prochain') && cases[3].textContent.includes('prochain'), 'Jour 4 : jour en cours, prochain match');
+    ok(cases[4].classList.contains('dom') && cases[4].textContent.includes('BOS'), 'Jour 5 : Boston à Toronto');
+    ok(cases[5].classList.contains('hors') && cases[6].classList.contains('hors'), 'Après le dernier jour de la saison : cases vides');
+    ok(cases[2].querySelector('img.cal-logo')?.src.endsWith('SJS_dark.svg'), 'Logo de l\'adversaire dans la case');
+    ok(zoneCal.textContent.includes('Domicile') && zoneCal.textContent.includes('Extérieur'), 'Légende domicile / extérieur');
+    // une vraie saison : 143 jours, découpés en périodes de 4 semaines
+    const saison = [];
+    for (let j = 1; j <= 143; j++) saison.push({jour: j, num: j < 40 ? j : null, vis: j % 2 ? 'TORONTO' : 'BOSTON', loc: j % 2 ? 'BOSTON' : 'TORONTO',
+      bv: j < 40 ? 3 : null, bl: j < 40 ? 2 : null, prol: false});
+    S.poserCalendrier(saison, {date: new Date().toISOString()});
+    const periodes = S.periodesSaison();
+    tableauEgal(periodes.map(q => `${q.debut}-${q.fin}`), ['1-28', '29-56', '57-84', '85-112', '113-143'], 'Périodes de 4 semaines ; la dernière garde les jours restants');
+    S.ETAT_EQUIPE.periodes = {};
+    S.rendreCalendrier('TORONTO', zoneCal, 'club');
+    egal(zoneCal.querySelector('.cal-periode').value, '1', 'S\'ouvre sur la période du jour en cours (jour 40)');
+    zoneCal.querySelector('.cal-fleche[data-cal="1"]').click();
+    egal(zoneCal.querySelector('.cal-periode').value, '2', 'Flèche : période suivante');
+    zoneCal.querySelector('.cal-periode').value = '4';
+    zoneCal.querySelector('.cal-periode').dispatchEvent(new W.Event('change'));
+    egal(zoneCal.querySelectorAll('.cal-case:not(.hors)').length, 31, 'Dernière période : jours 113 à 143');
+    ok(zoneCal.querySelector('.cal-fleche[data-cal="1"]').disabled, 'Pas de période après la dernière');
+
+    console.log('— Pages d\'équipe');
+    S.poserCalendrier(cal, {date: new Date().toISOString()});
+    S.ouvrirVue('equipes');
+    egal(S.ETAT_EQUIPE.code, 'TORONTO', 'S\'ouvre sur mon club');
+    egal(doc.querySelectorAll('#equipesBandeau button[data-equipe]').length, 32, 'Les 32 équipes dans le bandeau');
+    doc.querySelector('#equipesBandeau button[data-equipe="BOSTON"]').click();
+    egal(S.ETAT_EQUIPE.code, 'BOSTON', 'Clic sur un logo : page de cette équipe');
+    egal(W.location.hash, '#equipes/BOSTON', 'Adresse de la page d\'équipe');
+    const page = doc.getElementById('equipePage');
+    ok(page.querySelector('h2').textContent.includes('Bruins de Boston'), 'Nom de l\'équipe');
+    ok(page.querySelector('.eq-tete img')?.src.endsWith('BOS_dark.svg'), 'Logo de l\'équipe');
+    ok(page.querySelector('.eq-tete-fiche').textContent.includes('2-0-1'), 'Fiche de l\'équipe');
+    ok(page.textContent.includes('Prochain match') && page.textContent.includes('@ SJS'), 'Prochain match : à San Jose');
+    egal(page.querySelectorAll('#equipeContenu .cal-case.dom, #equipeContenu .cal-case.ext').length, 5, 'Son calendrier : 5 matchs');
+    ok(page.querySelector('#equipeContenu .cal-case.dom')?.getAttribute('style').includes('#FFB81C'), 'Matchs à domicile aux couleurs des Bruins');
+    page.querySelector('.eq-onglets button[data-onglet="formation"]').click();
+    egal(doc.querySelectorAll('#equipeContenu tbody tr').length, S.joueursEquipe('BOSTON').length, 'Onglet Formation : tous ses joueurs');
+    page.querySelector('.eq-onglets button[data-onglet="stats"]').click();
+    ok(doc.getElementById('equipeContenu').textContent.includes('Aucun match'), 'Onglet Statistiques : rien avant le premier match');
+    page.querySelector('.eq-onglets button[data-onglet="calendrier"]').click();
+    // depuis le classement
+    S.ouvrirVue('classement');
+    doc.querySelector('#classementZone a[data-equipe="TORONTO"]').click();
+    tableauEgal([S.vueCourante().vue, S.ETAT_EQUIPE.code], ['equipes', 'TORONTO'], 'Clic sur une équipe au classement : sa page');
+    // lien direct
+    const dLien = new JSDOM(html, {runScripts:'dangerously', url:'https://example.org/#equipes/ST.LOUIS', pretendToBeVisual:true,
+      beforeParse(w){ w.__TML_SANS_AUTO__ = true; w.fetch = () => Promise.reject(new Error('réseau désactivé en test')); }});
+    await new Promise(r => setTimeout(r, 300));
+    tableauEgal([dLien.window.__TML__.vueCourante().vue, dLien.window.__TML__.ETAT_EQUIPE.code], ['equipes', 'ST.LOUIS'], 'Ouverture par l\'adresse #equipes/ST.LOUIS');
+    dLien.window.close();
+    // retour à l'état du relevé figé
+    S.poserCalendrier([], {}); S.ETAT.classementOfficiel = null; S.poserStats([], [], {});
+    S.ouvrirVue('alignement');
+  }
+
   console.log('— Relecture de ushl.ca au retour sur la page');
   {
     let appels = 0;
@@ -2166,7 +2277,7 @@ const html = lireFichier('index.html')
   console.log('— Navigation : sept sections, sous-vues et adresse');
   {
     const sections = [...doc.querySelectorAll('#navPrincipale button[data-vue]')].map(b=>b.dataset.vue);
-    tableauEgal(sections, ['club','progression','trios','ligue','echange','analyse','reglages'], 'Sept sections (au lieu de quatorze onglets)');
+    tableauEgal(sections, ['club','progression','trios','equipes','ligue','echange','analyse','reglages'], 'Huit sections, dont les pages d\'équipe');
     ok(!doc.querySelector('[data-vue="repechage"]') && !doc.getElementById('vue-repechage'), 'Le repêchage Y22 est retiré');
     S.ouvrirVue('ligue');
     tableauEgal([S.vueCourante().vue, S.vueCourante().sous], ['ligue', 'classement'], 'Ligue s\'ouvre sur sa dernière sous-vue (classement)');

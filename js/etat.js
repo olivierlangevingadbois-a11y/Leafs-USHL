@@ -29,6 +29,7 @@ const ETAT = {
   minutes: {parCle: {}, date: null},        // minutes jouées des patineurs (XtraStats)
   reference: null,         // avant le premier match : totaux de la saison précédente {liste, date, parCle}
   classementOfficiel: null,                 // Standings.php tel que lu {fiches, date}
+  calendrier: {matchs: [], date: null},     // toute la saison (Schedule.php), jour de simulation par jour
   classement: {fiches: [], officiel: false, date: null},   // celui qui s'affiche (officiel ou calculé)
   fiche: CONFIG.equipe + ' 0-0-0',
   filtreProg: 'tous',
@@ -164,25 +165,67 @@ function poserMinutes(parCle, date){
 }
 /* Classement officiel (Standings.php) quand il est connu et à jour ; sinon
    fiches V-D-N calculées des décisions des gardiens. */
+/* Calendrier de la saison : 84 matchs par équipe, en jours de simulation. */
+function poserCalendrier(matchs, {date} = {}){
+  ETAT.calendrier = {matchs: matchs || [], date: date || null};
+  ETAT.version++;
+  majClassement();
+}
+/* Matchs d'une équipe, du point de vue de l'équipe : adversaire, domicile ou
+   non, buts pour et contre, résultat V / D / N, prolongation. */
+function matchsDe(code){
+  return ETAT.calendrier.matchs.filter(m => m.vis === code || m.loc === code).map(m => {
+    const dom = m.loc === code, joue = m.bv !== null;
+    const bp = joue ? (dom ? m.bl : m.bv) : null, bc = joue ? (dom ? m.bv : m.bl) : null;
+    return {jour: m.jour, num: m.num, dom, adv: dom ? m.vis : m.loc, joue, bp, bc, prol: m.prol,
+      res: !joue ? null : bp > bc ? 'V' : bp < bc ? 'D' : 'N'};
+  });
+}
+/* Jour de simulation en cours : le premier jour qui a encore un match à jouer. */
+function jourCourant(){
+  const aVenir = ETAT.calendrier.matchs.find(m => m.bv === null);
+  return aVenir ? aVenir.jour : (ETAT.calendrier.matchs.at(-1)?.jour ?? 1);
+}
 function poserClassement(fiches, {date} = {}){
   ETAT.classementOfficiel = {fiches: fiches || [], date: date || null};
   majClassement();
 }
-/* Fiche de chaque équipe, choisie équipe par équipe :
-   - la fiche officielle (Standings.php) quand elle compte au moins autant de
-     matchs que les statistiques : elle seule est exacte quand un gardien a
-     quitté l'équipe (ses décisions partent avec lui dans l'API) ;
-   - sinon la fiche calculée des décisions des gardiens, plus récente : le
-     classement officiel n'a pas encore été relu depuis les derniers matchs. */
+/* Fiche d'une équipe tirée du calendrier : le résultat de chacun de ses
+   matchs. Exacte, comme la fiche officielle (une défaite en prolongation vaut
+   un point), mais seulement aussi fraîche que la dernière lecture du calendrier. */
+function ficheCalendrier(code){
+  const joues = ETAT.calendrier.matchs.filter(m => m.bv !== null && (m.vis === code || m.loc === code)).map(m => {
+    const dom = m.loc === code, bp = dom ? m.bl : m.bv, bc = dom ? m.bv : m.bl;
+    return {bp, bc, prol: m.prol, res: bp > bc ? 'W' : bp < bc ? 'L' : 'T'};
+  });
+  if (!joues.length) return null;
+  const compte = ms => ['W','L','T'].map(r => ms.filter(m => m.res === r).length);
+  const [w, l, t] = compte(joues), otl = joues.filter(m => m.res === 'L' && m.prol).length;
+  let n = 0; const der = joues.at(-1).res;
+  for (let i = joues.length - 1; i >= 0 && joues[i].res === der; i--) n++;
+  return {equipe: code, conf: null, div: null, gp: joues.length, w, l, t, otl, pts: 2*w + t + otl,
+    gf: joues.reduce((x, m) => x + m.bp, 0), ga: joues.reduce((x, m) => x + m.bc, 0),
+    l10: compte(joues.slice(-10)).join('-'), serie: der + n};
+}
+/* Fiche de chaque équipe, choisie équipe par équipe parmi trois sources :
+   la fiche officielle (Standings.php), celle du calendrier (Schedule.php) et
+   celle calculée des décisions des gardiens (API, la plus fraîche). La source
+   qui compte le plus de matchs l'emporte ; à égalité, la plus sûre : officielle,
+   puis calendrier. Le calcul par les gardiens n'est exact que si aucun gardien
+   n'a quitté l'équipe (ses décisions partent avec lui dans l'API). */
 function majClassement(){
   const calcule = new Map(classementDepuisStats(ETAT.stats.patineurs, ETAT.stats.gardiens).map(f => [f.equipe, f]));
   const officiel = new Map((ETAT.classementOfficiel?.fiches || []).map(f => [f.equipe, f]));
   const matchs = f => f ? f.w + f.l + f.t : -1;
+  const codes = new Set([...officiel.keys(), ...calcule.keys(),
+    ...ETAT.calendrier.matchs.filter(m => m.bv !== null).flatMap(m => [m.vis, m.loc])]);
   const fiches = [];
-  for (const code of new Set([...officiel.keys(), ...calcule.keys()])){
-    const o = officiel.get(code), c = calcule.get(code);
-    if (o && matchs(o) >= matchs(c)) fiches.push({...o, source: 'officiel'});
-    else fiches.push({...c, conf: o?.conf ?? null, div: o?.div ?? null, source: 'calcule'});
+  for (const code of codes){
+    const o = officiel.get(code);
+    const candidates = [[o, 'officiel'], [ficheCalendrier(code), 'calendrier'], [calcule.get(code), 'calcule']].filter(([f]) => f);
+    let [choix, source] = candidates[0];
+    for (const [f, src] of candidates.slice(1)) if (matchs(f) > matchs(choix)){ choix = f; source = src; }
+    fiches.push({...choix, conf: o?.conf ?? choix.conf ?? null, div: o?.div ?? choix.div ?? null, source});
   }
   const officielles = fiches.filter(f => f.source === 'officiel').length;
   ETAT.classement = {
@@ -233,6 +276,9 @@ function restaurerDonnees(){
   const mn = cache.minutes;
   if (mn && plusRecent(mn.date, USHL_RELEVE.date)) poserMinutes(mn.parCle, mn.dateXtra);
   else poserMinutes(USHL_RELEVE.minutes, USHL_RELEVE.dateMinutes);
+  const ca = cache.calendrier;
+  if (ca && plusRecent(ca.date, USHL_RELEVE.date)) poserCalendrier(ca.matchs.map(t => decompacter(CLES_MATCH, t)), {date: ca.date});
+  else poserCalendrier((USHL_RELEVE.calendrier || []).map(t => decompacter(CLES_MATCH, t)), {date: USHL_RELEVE.date});
   if (USHL_RELEVE.reference && USHL_RELEVE.reference.length && !ETAT.enSaison){
     poserXtra(USHL_RELEVE.reference.map(t => decompacter(CLES_XTRA, t)), USHL_RELEVE.dateMinutes);
   }

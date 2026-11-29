@@ -16,9 +16,10 @@ Adapté du tableau de bord des Sharks de San Jose
 
 | Section | Sous-vues | Ce qu'on y trouve |
 |---|---|---|
-| **Mon club** | Formation · Production · Plafond | Les alertes du *Bureau du DG* (plafond, contrats échus ou qui expirent, joueurs sous les attentes, gardiens près de leur limite — seules les décisions V-D-N comptent) et un sommaire commun : fiche, masse, effectif. **Formation** : cotes, contrats, profils, blessures et suspensions, bouton *Prolonger* (charte des re-signatures Y22), export CSV, transferts locaux. **Production** : statistiques de la saison, patineurs et gardiens, triables. **Plafond** : masse engagée sur 5 saisons. |
+| **Mon club** | Formation · Calendrier · Production · Plafond | Les alertes du *Bureau du DG* (plafond, contrats échus ou qui expirent, joueurs sous les attentes, gardiens près de leur limite — seules les décisions V-D-N comptent) et un sommaire commun : fiche, masse, effectif. **Formation** : cotes, contrats, profils, blessures et suspensions, bouton *Prolonger* (charte des re-signatures Y22), export CSV, transferts locaux. **Production** : statistiques de la saison, patineurs et gardiens, triables. **Plafond** : masse engagée sur 5 saisons. |
 | **Progression** | — | Cartes d'attentes par joueur : seuils des matrices officielles (article 6.2.6) selon le profil et l'overall, statuts, ModA / ModS, fourchette de recote. |
 | **Trios** | — | Quatre trios, trois paires, gardiens et unités spéciales ; remplissage par OV, export texte. |
+| **Équipes** | — | Une page par club, choisie dans le bandeau des 32 logos (ou d'un clic au classement ; adresse `#equipes/BOSTON`) : fiche, rang, domicile et extérieur, 10 derniers, prochain match, masse salariale, puis **Calendrier**, **Formation** et **Statistiques**. Le calendrier aligne les jours de simulation de ushl.ca 7 par rangée (le site n'a pas de vraies dates), par périodes de 4 semaines : domicile aux couleurs du club, extérieur en noir, résultat « V 4-2 » ou « D 5-4 (P) », clic vers le sommaire du match. |
 | **Ligue** | Classement · Joueurs · Recotes | **Classement** officiel par ligue, association ou section. **Joueurs** : une seule table pour le dépistage et les meneurs — mêmes filtres (équipe, position, profil, OV, âge, contrat), colonnes *Cotes et contrats* ou *Statistiques*. **Recotes** : évolution de chaque cote depuis la fin Y21, classement des 32 équipes. |
 | **Échange** | — | Analyseur d'échange : impact sur la masse (3 saisons), l'OV et l'âge du club. |
 | **Analyse** | Comparateur · OV détaillé | Deux joueurs côte à côte avec centiles ; calcul de l'OV au centième et permutations de profil. |
@@ -38,6 +39,7 @@ d'un navigateur. C'est la source principale :
 | Alignements, cotes, contrats, blessures des 32 équipes | `api/?api=search` | direct |
 | Statistiques des patineurs et des gardiens | `api/?api=stats` | direct |
 | Classement officiel (points, BP/BC, séries, sections) | `Standings.php` | relais ou relevé |
+| Calendrier de la saison (1 344 matchs, scores, prolongations) | `Schedule.php` | relais ou relevé |
 | Minutes jouées | `USHLxtrastats.html` | relais ou relevé |
 | Historique des attributs d'un joueur, matrices | pages du site | relais, à la demande |
 | Limites d'utilisation des gardiens | [gestiongardiens](https://merciermathieu5.github.io/gestiongardiens/limites.json) | direct |
@@ -53,10 +55,11 @@ d'un navigateur. C'est la source principale :
    publics, tous **en course** — le premier qui répond gagne. Si aucun ne
    répond, le relevé intégré fournit déjà ces données ; rien n'est bloqué.
 
-**Fiche des équipes.** Pour chaque équipe, la fiche officielle (Standings.php)
-fait foi tant qu'elle compte au moins autant de matchs que les statistiques ;
-sinon — l'équipe a joué depuis la dernière lecture du classement — la fiche est
-calculée des décisions des gardiens et marquée d'un astérisque. Le calcul seul
+**Fiche des équipes.** Trois sources, choisies équipe par équipe : la fiche
+officielle (Standings.php), celle du calendrier (résultat de chaque match) et
+celle calculée des décisions des gardiens (API, la plus fraîche). Celle qui
+compte le plus de matchs l'emporte ; à égalité, l'officielle. Une fiche qui
+n'est pas l'officielle est marquée d'un astérisque au classement. Le calcul seul
 ne suffit pas : un gardien qui quitte l'équipe emporte ses décisions dans l'API.
 
 **Filtre anti-robots.** Sur une rafale de requêtes (y compris depuis un onglet

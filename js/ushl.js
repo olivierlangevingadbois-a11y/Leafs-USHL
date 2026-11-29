@@ -17,6 +17,8 @@ const BASE_SIM = 'https://ushl.ca/ushl/menu_sim/USHL-pro/jamesishot/';
 const URLS_USHL = {
   api:        BASE_SIM + 'api/',
   classement: BASE_SIM + 'Standings.php',
+  calendrier: BASE_SIM + 'Schedule.php',
+  match:      num  => BASE_SIM + 'games.php?num=' + num,
   xtra:       'https://ushl.ca/ushl/menu_sim/USHL-pro/USHLxtrastats.html',
   matrices:   'https://ushl.ca/ushl/menu_ushl/la_ligue/reglements/MATRICES%20DES%20PROFILS.htm',
   formation:  code => BASE_SIM + 'TeamRosters.php?team=' + encodeURIComponent(code),
@@ -57,6 +59,7 @@ const CLES_JOUEUR = ['nom','po','hd','no','it','sp','st','en','du','di','sk','pa
 const CLES_PATINEUR = ['nom','equipe','pos','gp','goals','assists','pts','plusminus','pim','ppg','shg','gwg','hits','shots'];
 const CLES_GARDIEN = ['nom','equipe','gp','mp','avg','w','l','t','so','sa','ga','svpct'];
 const CLES_XTRA = ['nom','equipe','pos','gp','goals','assists','pts','shots','pim','mp','hits'];
+const CLES_MATCH = ['jour','num','vis','loc','bv','bl','prol'];
 const CLES_FICHE = ['equipe','conf','div','gp','w','l','t','otl','pts','gf','ga','l10','serie'];
 const compacter = (cles, o) => cles.map(k => o[k] ?? null);
 const decompacter = (cles, t) => Object.fromEntries(cles.map((k,i) => [k, t[i] ?? null]));
@@ -151,6 +154,26 @@ function classementDepuisStats(patineurs, gardiens){
   return [...fiches.values()].filter(f => f.gp > 0);
 }
 
+/* ---------- Calendrier (Schedule.php) ----------
+   Toute la saison sur une page, jour de simulation par jour : «Jour: N»,
+   puis chaque match «VISITEUR à LOCAL», avec le score «2 - 4» (visiteur,
+   local) et «(PROL)» s'il a fallu une prolongation. Un match à venir n'a ni
+   score ni lien vers son sommaire. Le site n'a pas de vraies dates. */
+function parseCalendrier(html){
+  const matchs = [];
+  let jour = null;
+  const re = /Jour:\s*(\d+)|(?:href="games\.php\?num=(\d+)"[^>]*>\s*)?<span[^>]*>\s*(?:<strong>)?\s*([A-Z][A-Z.]+)\s+à\s+([A-Z][A-Z.]+)\s*(?:<\/strong>)?\s*(?:(\d+)\s*-\s*(\d+)\s*(\(PROL\))?)?\s*<\/span>/g;
+  let m;
+  while ((m = re.exec(html))){
+    if (m[1]){ jour = +m[1]; continue; }
+    if (jour === null) continue;
+    const joue = m[5] !== undefined;
+    matchs.push({jour, num: m[2] ? +m[2] : null, vis: m[3], loc: m[4],
+      bv: joue ? +m[5] : null, bl: joue ? +m[6] : null, prol: !!m[7]});
+  }
+  return matchs.sort((a, b) => a.jour - b.jour || (a.num ?? 1e9) - (b.num ?? 1e9) || a.vis.localeCompare(b.vis));
+}
+
 /* ---------- XtraStats (texte préformaté) ----------
    Colonnes fixes : Player Team POS GP G A P Sh PiM MP H ...
    Seule source des MINUTES JOUÉES des patineurs. Selon le relais, les noms
@@ -194,8 +217,8 @@ function minutesDepuisXtra(liste){
 
 if (typeof module !== 'undefined' && module.exports){
   module.exports = {BASE_SIM, URLS_USHL, REQUETES_API, normaliserNom, nombre, estFictif,
-    CLES_JOUEUR, CLES_PATINEUR, CLES_GARDIEN, CLES_XTRA, CLES_FICHE, compacter, decompacter,
+    CLES_JOUEUR, CLES_PATINEUR, CLES_GARDIEN, CLES_XTRA, CLES_FICHE, CLES_MATCH, compacter, decompacter,
     joueurDepuisApi, equipesDepuisApi, patineursDepuisApi, gardiensDepuisApi,
-    parseClassement, classementDepuisStats, nettoyerLigneXtra, parseXtraLigue, parseXtra, dateXtra,
+    parseClassement, classementDepuisStats, parseCalendrier, nettoyerLigneXtra, parseXtraLigue, parseXtra, dateXtra,
     cleJoueur, minutesDepuisXtra};
 }
