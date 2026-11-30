@@ -69,6 +69,14 @@ function libelleIndisponibilite(code){
   if (code === 'IN') return 'Blessé';
   return 'Indisponible (' + code + ')';
 }
+/* Icône de forme (5 derniers matchs) : 🔥 chaud, 🧊 froid. */
+function celluleForme(j, equipe){
+  const fo = formeDe(j, equipe);
+  if (!fo) return `<td class="forme" title="Pas de match dans les 5 derniers de l'équipe">·</td>`;
+  const icone = fo.etat === 'chaud' ? '🔥' : fo.etat === 'froid' ? '🧊' : '·';
+  const quoi = fo.etat === 'chaud' ? 'En feu' : fo.etat === 'froid' ? 'À froid' : 'Forme normale';
+  return `<td class="forme ${fo.etat || ''}" title="${echap(quoi + ' — 5 derniers matchs de l\'équipe, ' + fo.resume)}">${icone}</td>`;
+}
 function etiquetteEtat(j){
   if (j.ij) return `<span class="tag-etat ${/^S\d/.test(j.ij)?'suspendu':'blesse'}" title="${echap(libelleIndisponibilite(j.ij))}">${echap(j.ij)}</span>`;
   if (j.cd !== null && j.cd !== undefined && j.cd < 90) return `<span class="tag-etat fatigue" title="Condition physique : ${j.cd} %">${j.cd} %</span>`;
@@ -87,6 +95,8 @@ function contenuBulle(j, equipe){
   const tete = `<div class="bulle-tete">${badgePosition(j.po)}<b>${echap(j.nom)}</b>${imgLogo(equipe)}</div>`;
   if (!p || !p.gp) return tete + `<div class="bulle-vide">Aucun match cette saison.</div>`;
   const quand = p._reference ? '<div class="bulle-note">saison précédente — aucun match encore cette saison</div>' : '';
+  const fo = formeDe(j, equipe);
+  const forme = fo ? `<div class="bulle-forme ${fo.etat || ''}"><b>${fo.etat === 'chaud' ? '🔥 En feu' : fo.etat === 'froid' ? '🧊 À froid' : '5 derniers'}</b> ${echap(fo.resume)}</div>` : '';
   const case_ = (lib, val, titre) => `<div class="bulle-stat"${titre ? ` title="${titre}"` : ''}><span>${lib}</span><b>${val}</b></div>`;
   if (j.po === 'G'){
     const lim = ETAT.limites.get(normaliserNom(j.nom));
@@ -94,7 +104,7 @@ function contenuBulle(j, equipe){
       + case_('PJ', nb(p.gp)) + case_('V-D-N', p.w !== null ? `${p.w}-${p.l}-${p.t}` : '—')
       + case_('MOY', p.avg != null ? p.avg.toFixed(2) : '—') + case_('%A', p.svpct != null ? p.svpct.toFixed(3).replace(/^0/, '') : '—')
       + case_('BL', nb(p.so)) + case_('Limite', lim ? `${p.dec ?? 0}/${lim}` : '—', 'Décisions V-D-N sur la limite permise')
-      + '</div>';
+      + '</div>' + forme;
   }
   const mg = (p.mp && p.gp) ? (p.mp / p.gp).toFixed(1) : '—';
   return tete + quand + '<div class="bulle-grille">'
@@ -103,7 +113,7 @@ function contenuBulle(j, equipe){
     + case_('BG', nb(p.gwg), 'Buts gagnants') + case_('T', nb(p.shots), 'Tirs au but')
     + case_('%T', p.shotpct != null ? p.shotpct.toFixed(1) : '—', 'Pourcentage de tirs') + case_('MEÉ', nb(p.hits), 'Mises en échec')
     + case_('MIN/PJ', mg, 'Minutes par match')
-    + '</div>';
+    + '</div>' + forme;
 }
 function brancherBulleJoueur(){
   const bulle = document.createElement('div');

@@ -134,12 +134,12 @@ function rendreAlignement(){
   rendreTransferts();
   const resign = litResignatures();
   const cols = [
-    ['nom','Nom'],['no','No'],['po','PO'],['age','Âge'],['it','IT'],['sp','SP'],['st','ST'],['en','EN'],
+    ['forme','Forme','Forme sur les 5 derniers matchs : 🔥 en feu, 🧊 à froid'],['nom','Nom'],['no','No'],['po','PO'],['age','Âge'],['it','IT'],['sp','SP'],['st','ST'],['en','EN'],
     ['du','DU'],['di','DI'],['sk','SK'],['pa','PA'],['pc','PC'],['df','DF'],['sc','SC'],
     ['ex','EX'],['ld','LD'],['ov','OV'],['profil','Profil'],['salaire','Salaire'],['ct','CT']
   ];
   const filtre = normaliserNom(ETAT.rechercheAlign || '');
-  const valeur = (j, c) => c==='profil' ? j._profil.profil : j[c];
+  const valeur = (j, c) => c==='profil' ? j._profil.profil : c==='forme' ? (formeDe(j, CONFIG.equipe)?.score ?? null) : j[c];
   const liste = ETAT.roster.filter(j => !filtre
       || normaliserNom(j.nom).includes(filtre)
       || normaliserNom(j.po).includes(filtre)
@@ -151,6 +151,7 @@ function rendreAlignement(){
     const rSig = eligible ? resign[normaliserNom(j.nom)] : null; // prolongation valable pour les contrats échus seulement
     const dSig = rSig ? (rSig.duree || dureeMaxCharte(rSig.statut)) : null;
     html += `<tr class="${rSig?'resigne':''}">`
+      + celluleForme(j, CONFIG.equipe)
       + `<td>${badgePosition(j.po)}${nomAvecBulle(j, CONFIG.equipe)}${etiquetteEtat(j)}${j._transfert?`<span class="tag-transfert" title="Transfert local : arrivé de ${j._transfert} (pas encore traité par la ligue)">via ${j._transfert}</span>`:''}</td>`
       + `<td>${j.no??'—'}</td><td>${j.po}</td><td>${j.age}</td>`
       + cellulesCotes(j)

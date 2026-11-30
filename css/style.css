@@ -209,6 +209,15 @@ details.repli > :not(summary){margin:12px 14px;}
 .alerte-ligne.jaune b{color:var(--warn);}
 
 /* Message éphémère */
+/* Forme (5 derniers matchs) : colonne avant le nom */
+#tableAlignement td.forme, #tableAlignement th[data-col="forme"]{width:44px; text-align:center !important; padding-left:6px; padding-right:2px;}
+#tableAlignement td.forme{font-family:var(--font-body); font-size:1rem; color:var(--txt-faint); cursor:help;}
+#tableAlignement tbody td:nth-child(2){text-align:left; font-family:var(--font-body); font-weight:500; font-size:.85rem;}
+#tableAlignement th:nth-child(2){text-align:left;}
+.bulle-forme{margin-top:8px; font-size:.68rem; line-height:1.45; color:var(--txt-dim); border-top:1px dashed var(--line); padding-top:6px;}
+.bulle-forme b{color:var(--txt); font-family:var(--font-body); font-weight:600; margin-right:4px;}
+.bulle-forme.chaud b{color:#ff8a4c;} .bulle-forme.froid b{color:#7cc4ff;}
+
 /* Mini-fiche d'un joueur (survol du nom dans l'alignement) */
 .nom-joueur{cursor:help; border-bottom:1px dotted var(--txt-faint);}
 .nom-joueur:hover, .nom-joueur:focus-visible{color:var(--bleu-vif); border-bottom-color:var(--bleu-vif); outline:none;}

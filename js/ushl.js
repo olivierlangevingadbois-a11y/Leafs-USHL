@@ -60,6 +60,11 @@ const CLES_PATINEUR = ['nom','equipe','pos','gp','goals','assists','pts','plusmi
 const CLES_GARDIEN = ['nom','equipe','gp','mp','avg','w','l','t','so','sa','ga','svpct'];
 const CLES_XTRA = ['nom','equipe','pos','gp','goals','assists','pts','shots','pim','mp','hits'];
 const CLES_MATCH = ['jour','num','vis','loc','bv','bl','prol'];
+/* Forme sur les 5 derniers matchs de l'équipe (sommaires des matchs).
+   `suite` : les points de chaque match, du plus ancien au plus récent. */
+const CLES_FORME = ['gp','b','a','pts','pm','t','me','tg','suite'];
+const CLES_FORME_G = ['gp','ta','tr','v','d','n'];
+const MATCHS_FORME = 5;
 const CLES_FICHE = ['equipe','conf','div','gp','w','l','t','otl','pts','gf','ga','l10','serie'];
 const compacter = (cles, o) => cles.map(k => o[k] ?? null);
 const decompacter = (cles, t) => Object.fromEntries(cles.map((k,i) => [k, t[i] ?? null]));
@@ -174,6 +179,55 @@ function parseCalendrier(html){
   return matchs.sort((a, b) => a.jour - b.jour || (a.num ?? 1e9) - (b.num ?? 1e9) || a.vis.localeCompare(b.vis));
 }
 
+/* ---------- Sommaire d'un match (games.php?num=N) ----------
+   Deux tables de patineurs (Nom B A PTS +/- T PÉN MÉ TG) et deux de gardiens
+   (Nom TA TR %EFF W/L REC) : le visiteur d'abord, puis le local. */
+const texteCellule = c => c.replace(/<[^>]*>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&')
+  .replace(/&#0?39;|&apos;/g, "'").replace(/\s+/g, ' ').trim();
+function tablesHtml(html){
+  return [...String(html).matchAll(/<table[\s\S]*?<\/table>/gi)].map(t =>
+    [...t[0].matchAll(/<tr[\s\S]*?<\/tr>/gi)].map(r =>
+      [...r[0].matchAll(/<t[hd][^>]*>([\s\S]*?)<\/t[hd]>/gi)].map(c => texteCellule(c[1]))));
+}
+function parseSommaireMatch(html){
+  const tables = tablesHtml(html);
+  const entete = (t, debut) => t[0] && t[0].slice(0, debut.length).join('|').toUpperCase() === debut.join('|');
+  const patineurs = tables.filter(t => entete(t, ['NOM','B','A','PTS'])).map(t => t.slice(1).filter(c => c[0]).map(c => ({
+    nom: c[0], b: nombre(c[1]) ?? 0, a: nombre(c[2]) ?? 0, pts: nombre(c[3]) ?? 0, pm: nombre(c[4]) ?? 0,
+    t: nombre(c[5]) ?? 0, pen: nombre(c[6]) ?? 0, me: nombre(c[7]) ?? 0, tg: nombre(c[8]) ?? 0})));
+  const gardiens = tables.filter(t => entete(t, ['NOM','TA','TR'])).map(t => t.slice(1).filter(c => c[0]).map(c => ({
+    nom: c[0], ta: nombre(c[1]) ?? 0, tr: nombre(c[2]) ?? 0, dec: (c[4] || '').toUpperCase()})));
+  if (patineurs.length !== 2) return null;
+  return {vis: {patineurs: patineurs[0], gardiens: gardiens[0] || []}, loc: {patineurs: patineurs[1], gardiens: gardiens[1] || []}};
+}
+/* Forme de chaque joueur sur les 5 derniers matchs joués de son équipe.
+   sommaires : Map num → sommaire ; calendrier : matchs de la saison. */
+function formeDepuisSommaires(calendrier, sommaires){
+  const patineurs = {}, gardiens = {};
+  const equipes = new Set(calendrier.flatMap(m => [m.vis, m.loc]));
+  for (const eq of equipes){
+    const derniers = calendrier.filter(m => m.bv !== null && (m.vis === eq || m.loc === eq)).slice(-MATCHS_FORME);
+    for (const m of derniers){
+      const s = sommaires.get(m.num);
+      if (!s) continue;
+      const cote = s[m.vis === eq ? 'vis' : 'loc'];
+      for (const p of cote.patineurs){
+        const cle = cleJoueur(p.nom, eq);
+        const f = patineurs[cle] ||= {gp: 0, b: 0, a: 0, pts: 0, pm: 0, t: 0, me: 0, tg: 0, suite: []};
+        f.gp++; f.b += p.b; f.a += p.a; f.pts += p.pts; f.pm += p.pm; f.t += p.t; f.me += p.me; f.tg += p.tg; f.suite.push(p.pts);
+      }
+      for (const g of cote.gardiens){
+        const cle = cleJoueur(g.nom, eq);
+        const f = gardiens[cle] ||= {gp: 0, ta: 0, tr: 0, v: 0, d: 0, n: 0};
+        f.gp++; f.ta += g.ta; f.tr += g.tr;
+        if (g.dec === 'W') f.v++; else if (g.dec === 'L') f.d++; else if (g.dec === 'T') f.n++;
+      }
+    }
+  }
+  for (const f of Object.values(patineurs)) f.suite = f.suite.join('.');
+  return {patineurs, gardiens};
+}
+
 /* ---------- XtraStats (texte préformaté) ----------
    Colonnes fixes : Player Team POS GP G A P Sh PiM MP H ...
    Seule source des MINUTES JOUÉES des patineurs. Selon le relais, les noms
@@ -217,7 +271,8 @@ function minutesDepuisXtra(liste){
 
 if (typeof module !== 'undefined' && module.exports){
   module.exports = {BASE_SIM, URLS_USHL, REQUETES_API, normaliserNom, nombre, estFictif,
-    CLES_JOUEUR, CLES_PATINEUR, CLES_GARDIEN, CLES_XTRA, CLES_FICHE, CLES_MATCH, compacter, decompacter,
+    CLES_JOUEUR, CLES_PATINEUR, CLES_GARDIEN, CLES_XTRA, CLES_FICHE, CLES_MATCH, CLES_FORME, CLES_FORME_G, MATCHS_FORME,
+    compacter, decompacter, tablesHtml, parseSommaireMatch, formeDepuisSommaires,
     joueurDepuisApi, equipesDepuisApi, patineursDepuisApi, gardiensDepuisApi,
     parseClassement, classementDepuisStats, parseCalendrier, nettoyerLigneXtra, parseXtraLigue, parseXtra, dateXtra,
     cleJoueur, minutesDepuisXtra};

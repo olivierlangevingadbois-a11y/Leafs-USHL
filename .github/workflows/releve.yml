@@ -25,6 +25,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # sommaires des matchs déjà lus : seuls les nouveaux sont demandés à ushl.ca
+      - uses: actions/cache@v4
+        with:
+          path: .cache/sommaires
+          key: sommaires-${{ github.run_id }}
+          restore-keys: sommaires-
       - name: Lire ushl.ca
         run: node scripts/releve.js
       - name: Enregistrer le relevé s'il a changé

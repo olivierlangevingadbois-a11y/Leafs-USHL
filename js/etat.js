@@ -29,7 +29,8 @@ const ETAT = {
   minutes: {parCle: {}, date: null},        // minutes jouées des patineurs (XtraStats)
   reference: null,         // avant le premier match : totaux de la saison précédente {liste, date, parCle}
   classementOfficiel: null,                 // Standings.php tel que lu {fiches, date}
-  calendrier: {matchs: [], date: null},     // toute la saison (Schedule.php), jour de simulation par jour
+  calendrier: {matchs: [], date: null},
+  forme: {patineurs: new Map(), gardiens: new Map(), jour: null},   // 5 derniers matchs (sommaires, relevé)     // toute la saison (Schedule.php), jour de simulation par jour
   classement: {fiches: [], officiel: false, date: null},   // celui qui s'affiche (officiel ou calculé)
   fiche: CONFIG.equipe + ' 0-0-0',
   filtreProg: 'tous',
@@ -181,6 +182,65 @@ function matchsDe(code){
       res: !joue ? null : bp > bc ? 'V' : bp < bc ? 'D' : 'N'};
   });
 }
+/* ---------- Forme : 5 derniers matchs ----------
+   Tirée des sommaires des matchs par le relevé automatique (le navigateur ne
+   peut pas les lire lui-même). Seuils :
+   - patineur «chaud» : au moins 4 points et un demi-point par match de plus
+     que sa moyenne de la saison, ou 8 points et plus ;
+   - patineur «froid» : un demi-point par match de moins que sa moyenne (pour
+     un joueur à 0,6 point par match ou plus), ou aucun point (0,4 ou plus) ;
+   - gardien : % d'arrêts des 5 derniers matchs au moins 0,020 au-dessus de la
+     moyenne de la ligue («chaud») ou 0,025 en dessous («froid»).
+   Il faut au moins 3 matchs (patineur) ou 40 tirs reçus (gardien). */
+const SEUILS_FORME = {matchsMin: 3, ecart: 0.5, ptsChaud: 4, ptsTresChaud: 8, rythmeFroid: 0.6, rythmeBlanchi: 0.4,
+  tirsMin: 40, svChaud: 0.020, svFroid: 0.025};
+function poserForme(patineurs, gardiens, jour){
+  ETAT.forme = {
+    patineurs: new Map(Object.entries(patineurs || {}).map(([k, t]) => [k, decompacter(CLES_FORME, t)])),
+    gardiens: new Map(Object.entries(gardiens || {}).map(([k, t]) => [k, decompacter(CLES_FORME_G, t)])),
+    jour: jour ?? null
+  };
+}
+/* Lignes de forme d'un joueur : son équipe, ou (joueur échangé) son ancienne. */
+function lignesForme(j, equipe){
+  const table = ETAT.forme[j.po === 'G' ? 'gardiens' : 'patineurs'];
+  const f = table.get(cleJoueur(j.nom, equipe));
+  if (f) return f;
+  const prefixe = normaliserNom(j.nom) + '|';
+  for (const [k, v] of table) if (k.startsWith(prefixe)) return v;
+  return null;
+}
+function svLigue(){
+  const sa = ETAT.stats.gardiens.reduce((n, g) => n + (g.sa || 0), 0);
+  return sa ? 1 - ETAT.stats.gardiens.reduce((n, g) => n + (g.ga || 0), 0) / sa : null;
+}
+/* {etat: 'chaud'|'froid'|null, score (tri), f (lignes), resume} ou null. */
+function formeDe(j, equipe){
+  const f = lignesForme(j, equipe);
+  if (!f) return null;
+  const S = SEUILS_FORME;
+  if (j.po === 'G'){
+    const sv = f.tr ? f.ta / f.tr : null, ligue = svLigue();
+    if (f.gp < 1 || sv === null) return {etat: null, score: null, f, resume: `${f.gp} match${f.gp > 1 ? 's' : ''} sans tir reçu`};
+    const assez = f.tr >= S.tirsMin && ligue !== null;
+    const etat = !assez ? null : sv >= ligue + S.svChaud ? 'chaud' : sv <= ligue - S.svFroid ? 'froid' : null;
+    return {etat, score: ligue !== null ? sv - ligue : null, f,
+      resume: `${f.gp} match${f.gp > 1 ? 's' : ''} : ${f.v}-${f.d}-${f.n}, ${f.ta} arrêts sur ${f.tr} tirs (${sv.toFixed(3).replace(/^0/, '')})`
+        + (ligue !== null ? ` — ligue ${ligue.toFixed(3).replace(/^0/, '')}` : '')};
+  }
+  const p = productionDe(j, equipe);
+  const r5 = f.pts / f.gp, rs = (p && p.gp) ? p.pts / p.gp : r5;
+  let etat = null;
+  if (f.gp >= S.matchsMin){
+    if ((f.pts >= S.ptsChaud && r5 >= rs + S.ecart) || f.pts >= S.ptsTresChaud) etat = 'chaud';
+    else if ((rs >= S.rythmeFroid && r5 <= rs - S.ecart) || (f.pts === 0 && rs >= S.rythmeBlanchi)) etat = 'froid';
+  }
+  const virgule = v => v.toFixed(2).replace('.', ',');
+  return {etat, score: f.gp >= S.matchsMin ? r5 - rs : null, f,
+    resume: `${f.gp} match${f.gp > 1 ? 's' : ''} : ${f.b} B, ${f.a} P, ${f.pts} PTS (${virgule(r5)} par match ; saison ${virgule(rs)})`
+      + ` · points par match : ${String(f.suite).split('.').join('-')}`};
+}
+
 /* Jour de simulation en cours : le premier jour qui a encore un match à jouer. */
 function jourCourant(){
   const aVenir = ETAT.calendrier.matchs.find(m => m.bv === null);
@@ -279,6 +339,7 @@ function restaurerDonnees(){
   const ca = cache.calendrier;
   if (ca && plusRecent(ca.date, USHL_RELEVE.date)) poserCalendrier(ca.matchs.map(t => decompacter(CLES_MATCH, t)), {date: ca.date});
   else poserCalendrier((USHL_RELEVE.calendrier || []).map(t => decompacter(CLES_MATCH, t)), {date: USHL_RELEVE.date});
+  poserForme(USHL_RELEVE.forme, USHL_RELEVE.formeGardiens, USHL_RELEVE.jourForme);
   if (USHL_RELEVE.reference && USHL_RELEVE.reference.length && !ETAT.enSaison){
     poserXtra(USHL_RELEVE.reference.map(t => decompacter(CLES_XTRA, t)), USHL_RELEVE.dateMinutes);
   }
