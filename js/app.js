@@ -262,6 +262,7 @@ brancherClub();
 brancherTrios();
 brancherLigue();
 brancherEquipes();
+brancherBulleJoueur();
 brancherEchange();
 brancherComparateur();
 brancherReglages();
@@ -302,7 +303,7 @@ window.__TML__ = {
   alertesDG, rendreAlertes, rendreAlignement, rendreTransferts, exporterCSV, ouvrirProlongation, fermerProlongation,
   rendreProduction, projectionPlafond, rendrePlafond, rendreProgression,
   litTrios, ecritTrios, autoTrios, rendreTrios, texteTrios,
-  classementTrie, rendreClassement, ETAT_EQUIPE, choisirEquipe, rendreEquipe, rendreCalendrier, periodesSaison,
+  classementTrie, rendreClassement, contenuBulle, nomAvecBulle, ETAT_EQUIPE, choisirEquipe, rendreEquipe, rendreCalendrier, periodesSaison,
   bilanCalendrier, matchsDe, jourCourant, poserCalendrier, parseCalendrier, CLES_MATCH, ficheCalendrier, ETAT_LIGUE, joueursLigueFiltres, rendreLigue,
   cotesY21De, baseS21, recotesEquipe, rendreRecotes, classementRecotes, texteClassementRecotes, rendreClassementRecotes,
   telechargerFichesEquipe,

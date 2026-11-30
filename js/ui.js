@@ -75,6 +75,76 @@ function etiquetteEtat(j){
   return '';
 }
 
+/* ---------- Mini-fiche flottante : la production d'un joueur ----------
+   Au survol du nom (ou au focus clavier, ou d'un toucher sur écran tactile),
+   une petite boîte montre ses statistiques de la saison en cours. */
+function nomAvecBulle(j, equipe){
+  return `<span class="nom-joueur" tabindex="0" data-nom="${echap(j.nom)}" data-equipe="${echap(equipe)}">${echap(j.nom)}</span>`;
+}
+function contenuBulle(j, equipe){
+  const p = productionDe(j, equipe);
+  const nb = v => v ?? '—';
+  const tete = `<div class="bulle-tete">${badgePosition(j.po)}<b>${echap(j.nom)}</b>${imgLogo(equipe)}</div>`;
+  if (!p || !p.gp) return tete + `<div class="bulle-vide">Aucun match cette saison.</div>`;
+  const quand = p._reference ? '<div class="bulle-note">saison précédente — aucun match encore cette saison</div>' : '';
+  const case_ = (lib, val, titre) => `<div class="bulle-stat"${titre ? ` title="${titre}"` : ''}><span>${lib}</span><b>${val}</b></div>`;
+  if (j.po === 'G'){
+    const lim = ETAT.limites.get(normaliserNom(j.nom));
+    return tete + quand + '<div class="bulle-grille">'
+      + case_('PJ', nb(p.gp)) + case_('V-D-N', p.w !== null ? `${p.w}-${p.l}-${p.t}` : '—')
+      + case_('MOY', p.avg != null ? p.avg.toFixed(2) : '—') + case_('%A', p.svpct != null ? p.svpct.toFixed(3).replace(/^0/, '') : '—')
+      + case_('BL', nb(p.so)) + case_('Limite', lim ? `${p.dec ?? 0}/${lim}` : '—', 'Décisions V-D-N sur la limite permise')
+      + '</div>';
+  }
+  const mg = (p.mp && p.gp) ? (p.mp / p.gp).toFixed(1) : '—';
+  return tete + quand + '<div class="bulle-grille">'
+    + case_('PJ', nb(p.gp)) + case_('B', nb(p.goals)) + case_('P', nb(p.assists)) + case_('PTS', `<strong>${nb(p.pts)}</strong>`)
+    + case_('+/-', fmtStat('plusminus', p.plusminus)) + case_('PUN', nb(p.pim)) + case_('BAN', nb(p.ppg), 'Buts en avantage numérique')
+    + case_('BG', nb(p.gwg), 'Buts gagnants') + case_('T', nb(p.shots), 'Tirs au but')
+    + case_('%T', p.shotpct != null ? p.shotpct.toFixed(1) : '—', 'Pourcentage de tirs') + case_('MEÉ', nb(p.hits), 'Mises en échec')
+    + case_('MIN/PJ', mg, 'Minutes par match')
+    + '</div>';
+}
+function brancherBulleJoueur(){
+  const bulle = document.createElement('div');
+  bulle.id = 'bulleJoueur';
+  bulle.className = 'bulle-joueur';
+  bulle.setAttribute('role', 'tooltip');
+  bulle.hidden = true;
+  document.body.appendChild(bulle);
+  let cible = null;
+  const montrer = el => {
+    const equipe = el.dataset.equipe;
+    const j = joueursEquipe(equipe).find(x => x.nom === el.dataset.nom);
+    if (!j) return;
+    cible = el;
+    bulle.innerHTML = contenuBulle(j, equipe);
+    bulle.hidden = false;
+    // sous le nom, sans sortir de l'écran
+    const r = el.getBoundingClientRect(), b = bulle.getBoundingClientRect();
+    const x = Math.max(8, Math.min(r.left, innerWidth - b.width - 8));
+    const y = (r.bottom + 8 + b.height > innerHeight) ? r.top - b.height - 8 : r.bottom + 8;
+    bulle.style.left = x + 'px'; bulle.style.top = Math.max(8, y) + 'px';
+    el.setAttribute('aria-describedby', 'bulleJoueur');
+  };
+  const cacher = () => { if (cible) cible.removeAttribute('aria-describedby'); cible = null; bulle.hidden = true; };
+  document.addEventListener('mouseover', e => {
+    const el = e.target.closest?.('.nom-joueur[data-nom]');
+    if (el && el !== cible) montrer(el);
+    else if (!el && cible) cacher();
+  });
+  document.addEventListener('focusin', e => { const el = e.target.closest?.('.nom-joueur[data-nom]'); if (el) montrer(el); });
+  document.addEventListener('focusout', e => { if (e.target === cible) cacher(); });
+  // écran tactile : un toucher sur le nom ouvre ou ferme la fiche, ailleurs la ferme
+  document.addEventListener('click', e => {
+    const el = e.target.closest?.('.nom-joueur[data-nom]');
+    if (el){ if (el === cible) cacher(); else montrer(el); }
+    else if (cible && !bulle.contains(e.target)) cacher();
+  });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') cacher(); });
+  window.addEventListener('scroll', cacher, {passive: true, capture: true});
+}
+
 /* ---------- Navigation ----------
    Sept sections ; trois d'entre elles regroupent des sous-vues. L'adresse
    (#ligue/joueurs) suit la navigation : un rechargement ou un lien revient
