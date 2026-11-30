@@ -57,12 +57,37 @@ function verifier({equipes, patineurs, gardiens}){
 }
 
 /* Calendrier du relevé précédent (si la page du calendrier ne répond pas). */
-function calendrierPrecedent(){
-  try {
-    const R = new Function(fs.readFileSync(SORTIE, 'utf8') + ';return USHL_RELEVE')();
-    return (R.calendrier || []).map(t => U.decompacter(U.CLES_MATCH, t));
-  } catch { return []; }
+/* ---------- Forme des joueurs (sommaires des matchs) ----------
+   Les sommaires déjà lus sont gardés dans .cache/sommaires (cache de l'action
+   GitHub entre deux exécutions) : seuls les nouveaux matchs sont demandés. */
+const CACHE_SOMMAIRES = path.join(__dirname, '..', '.cache', 'sommaires');
+async function lireSommaires(nums){
+  fs.mkdirSync(CACHE_SOMMAIRES, {recursive: true});
+  const sommaires = new Map();
+  let lus = 0, manques = 0;
+  for (const num of nums){
+    const fichier = path.join(CACHE_SOMMAIRES, num + '.json');
+    if (fs.existsSync(fichier)){ sommaires.set(num, JSON.parse(fs.readFileSync(fichier, 'utf8'))); continue; }
+    try {
+      const html = await lire(U.URLS_USHL.match(num), {valider: t => !!U.parseSommaireMatch(t)});
+      const s = U.parseSommaireMatch(html);
+      fs.writeFileSync(fichier, JSON.stringify(s));
+      sommaires.set(num, s); lus++;
+      await new Promise(r => setTimeout(r, 700));   // pas de rafale : filtre anti-robots
+    } catch (e){ manques++; console.warn('  ⚠ sommaire ' + num + ' : ' + e.message); }
+  }
+  return {sommaires, lus, manques};
 }
+function relevePrecedent(){
+  try { return new Function(fs.readFileSync(SORTIE, 'utf8') + ';return USHL_RELEVE')(); }
+  catch { return null; }
+}
+
+function calendrierPrecedent(){
+  return (relevePrecedent()?.calendrier || []).map(t => U.decompacter(U.CLES_MATCH, t));
+}
+
+const objet = (cles, o) => Object.entries(o).map(([k, v]) => `  ${JSON.stringify(k)}: ${JSON.stringify(U.compacter(cles, v))}`).join(',\n');
 
 /* Une rangée par ligne : les enregistrements automatiques restent lisibles
    dans l'historique (un échange = deux lignes qui changent). */
@@ -97,7 +122,14 @@ ${lignes(U.CLES_XTRA, r.reference)}
 ],
 calendrier: [
 ${lignes(U.CLES_MATCH, r.calendrier)}
-]
+],
+jourForme: ${JSON.stringify(r.jourForme)},
+forme: {
+${objet(U.CLES_FORME, r.forme.patineurs)}
+},
+formeGardiens: {
+${objet(U.CLES_FORME_G, r.forme.gardiens)}
+}
 };
 `;
   fs.mkdirSync(path.dirname(SORTIE), {recursive: true});
@@ -136,7 +168,25 @@ ${lignes(U.CLES_MATCH, r.calendrier)}
   r.minutes = archive ? {} : U.minutesDepuisXtra(xtra);
   r.reference = archive ? xtra : [];
 
+  // forme sur les 5 derniers matchs de chaque équipe
+  const joues = r.calendrier.filter(m => m.bv !== null && m.num);
+  const nums = new Set();
+  for (const eq of new Set(joues.flatMap(m => [m.vis, m.loc])))
+    joues.filter(m => m.vis === eq || m.loc === eq).slice(-U.MATCHS_FORME).forEach(m => nums.add(m.num));
+  const {sommaires, lus, manques} = await lireSommaires([...nums].sort((a, b) => a - b));
+  if (sommaires.size){
+    r.forme = U.formeDepuisSommaires(r.calendrier, sommaires);
+    r.jourForme = joues.at(-1)?.jour ?? null;
+  } else {
+    const p = relevePrecedent();   // aucun sommaire lisible : on garde la forme précédente
+    r.forme = {patineurs: Object.fromEntries(Object.entries(p?.forme || {}).map(([k, t]) => [k, U.decompacter(U.CLES_FORME, t)])),
+      gardiens: Object.fromEntries(Object.entries(p?.formeGardiens || {}).map(([k, t]) => [k, U.decompacter(U.CLES_FORME_G, t)]))};
+    r.jourForme = p?.jourForme ?? null;
+  }
+
   ecrire(r);
+  console.log(`  forme : ${Object.keys(r.forme.patineurs).length} patineurs, ${Object.keys(r.forme.gardiens).length} gardiens`
+    + ` (${nums.size} sommaires, ${lus} lus maintenant${manques ? `, ${manques} manquants` : ''})`);
   const nbJoueurs = Object.values(r.equipes).reduce((n, e) => n + e.length, 0);
   console.log(`  ${Object.keys(r.equipes).length} équipes, ${nbJoueurs} joueurs`);
   console.log(`  ${r.patineurs.length} patineurs et ${r.gardiens.length} gardiens (statistiques)`);

@@ -40,6 +40,7 @@ d'un navigateur. C'est la source principale :
 | Statistiques des patineurs et des gardiens | `api/?api=stats` | direct |
 | Classement officiel (points, BP/BC, séries, sections) | `Standings.php` | relais ou relevé |
 | Calendrier de la saison (1 344 matchs, scores, prolongations) | `Schedule.php` | relais ou relevé |
+| Forme sur les 5 derniers matchs | sommaires des matchs (`games.php?num=N`) | relevé seulement |
 | Minutes jouées | `USHLxtrastats.html` | relais ou relevé |
 | Historique des attributs d'un joueur, matrices | pages du site | relais, à la demande |
 | Limites d'utilisation des gardiens | [gestiongardiens](https://merciermathieu5.github.io/gestiongardiens/limites.json) | direct |
@@ -86,6 +87,16 @@ npm run releve
 les heures (GitHub retarde souvent ces tâches) et n'enregistre que si les
 données ont changé. Si le site ne
 répond pas ou renvoie une ligue incomplète, le fichier précédent est conservé.
+
+### Forme (🔥 / 🧊)
+
+La colonne **Forme**, avant le nom dans la formation du club, compare les 5 derniers matchs de l'équipe à la saison du joueur. Ces 5 matchs viennent des sommaires de match, que seul le relevé automatique lit : le navigateur ne peut pas les lire directement.
+
+- **Patineur en feu 🔥** : au moins 4 points et un demi-point par match de plus que sa moyenne, ou 8 points et plus.
+- **Patineur à froid 🧊** : un demi-point par match de moins que sa moyenne (pour un joueur à 0,6 point par match et plus), ou aucun point (pour un joueur à 0,4 et plus).
+- **Gardien** : % d'arrêts des 5 derniers matchs à 0,020 au-dessus de la moyenne de la ligue (en feu) ou 0,025 en dessous (à froid).
+
+Il faut au moins 3 matchs, ou 40 tirs reçus pour un gardien. Les seuils sont dans `SEUILS_FORME` (`js/etat.js`). Le détail s'affiche au survol de l'icône et dans la mini-fiche du joueur. Le relevé garde les sommaires déjà lus en cache et ne demande que les nouveaux matchs.
 
 ### Par club, par navigateur
 

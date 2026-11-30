@@ -690,6 +690,66 @@ const html = lireFichier('index.html')
     viderStats();
   }
 
+  console.log('— Forme sur les 5 derniers matchs (🔥 / 🧊)');
+  {
+    // sommaire réel abrégé (DETROIT à TORONTO) : deux tables de patineurs, deux de gardiens
+    const tableP = rangs => '<table><tr><th>Nom</th><th>B</th><th>A</th><th>PTS</th><th>+/-</th><th>T</th><th>PÉN</th><th>MÉ</th><th>TG</th></tr>'
+      + rangs.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</table>';
+    const tableG = rangs => '<table><tr><th>Nom</th><th>TA</th><th>TR</th><th>%EFF</th><th>W/L</th><th>REC</th></tr>'
+      + rangs.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('') + '</table>';
+    const som = S.parseSommaireMatch('<table><tr><th>Pointage</th></tr></table>'
+      + tableP([['Nate Danielson', 2, 0, 2, '+2', 2, 0, 1, 20]]) + tableG([['Filip Lindberg', 27, 30, '0,900', 'W', '3-0-1']])
+      + tableP([['Ivan Miroshnichenko', 1, 1, 2, 0, 3, 2, 1, 20], ['Connor Bedard', 0, 0, 0, -1, 4, 0, 0, 19]])
+      + tableG([['Chris Gibson', 22, 26, '0.846', 'L', '6-6-0']]));
+    egal(som.vis.patineurs[0].nom, 'Nate Danielson', 'Sommaire : patineurs du visiteur');
+    tableauEgal([som.loc.patineurs[0].b, som.loc.patineurs[0].a, som.loc.patineurs[0].t, som.loc.patineurs[0].me, som.loc.patineurs[0].tg], [1, 1, 3, 1, 20],
+      'Sommaire : buts, passes, tirs, mises en échec, temps de glace du local');
+    tableauEgal([som.loc.gardiens[0].ta, som.loc.gardiens[0].tr, som.loc.gardiens[0].dec], [22, 26, 'L'], 'Sommaire : arrêts, tirs reçus, décision');
+    egal(S.parseSommaireMatch('<html>One moment, please...</html>'), null, 'Page anti-robots : pas un sommaire');
+    // 5 derniers matchs de TORONTO (calendrier) → forme par joueur
+    const cal = [1,2,3,4,5,6].map(n => ({jour: n, num: n, vis: 'DETROIT', loc: 'TORONTO', bv: 1, bl: 2, prol: false}));
+    const sommaires = new Map(cal.map(m => [m.num, {vis: {patineurs: [], gardiens: []}, loc: {
+      patineurs: [{nom: 'Connor Bedard', b: 1, a: 1, pts: m.num === 1 ? 9 : 2, pm: 1, t: 4, pen: 0, me: 1, tg: 20},
+                  {nom: 'Mathew Barzal', b: 0, a: 0, pts: 0, pm: -1, t: 1, pen: 0, me: 0, tg: 15}],
+      gardiens: [{nom: 'Chris Gibson', ta: 28, tr: 29, dec: 'W'}]}}]));
+    const forme = S.formeDepuisSommaires(cal, sommaires);
+    const fb = forme.patineurs[S.cleJoueur('Connor Bedard', 'TORONTO')];
+    tableauEgal([fb.gp, fb.pts, fb.suite], [5, 10, '2.2.2.2.2'], 'Seuls les 5 derniers matchs comptent (le 1er, à 9 points, est écarté)');
+    const fg = forme.gardiens[S.cleJoueur('Chris Gibson', 'TORONTO')];
+    tableauEgal([fg.gp, fg.ta, fg.tr, fg.v], [5, 140, 145, 5], 'Gardien : arrêts, tirs reçus et décisions additionnés');
+    const compact = (cles, o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, S.compacter(cles, v)]));
+    S.poserForme(compact(S.CLES_FORME, forme.patineurs), compact(S.CLES_FORME_G, forme.gardiens), 6);
+    // saison : Bedard 0,6 pt/match, Barzal 1 pt/match ; ligue à ,880
+    poserStatsClub(
+      [{nom:'Connor Bedard', pos:'C', gp:20, goals:6, assists:6, pts:12, plusminus:0, pim:4, ppg:1, shg:0, gwg:1, hits:10, shots:40},
+       {nom:'Mathew Barzal', pos:'C', gp:20, goals:8, assists:12, pts:20, plusminus:0, pim:4, ppg:1, shg:0, gwg:1, hits:10, shots:40}],
+      [{nom:'Chris Gibson', gp:15, mp:900, avg:2.9, w:8, l:6, t:1, so:1, sa:500, ga:60, svpct:0.880}]);
+    const fBedard = S.formeDe(S.ETAT.roster.find(j=>j.nom==='Connor Bedard'), 'TORONTO');
+    egal(fBedard.etat, 'chaud', 'Bedard : 10 points en 5 (2 par match contre 0,6 cette saison) → en feu');
+    ok(fBedard.resume.includes('10 PTS') && fBedard.resume.includes('2-2-2-2-2'), 'Résumé : points des 5 matchs');
+    egal(S.formeDe(S.ETAT.roster.find(j=>j.nom==='Mathew Barzal'), 'TORONTO').etat, 'froid', 'Barzal : aucun point en 5 (1 par match cette saison) → à froid');
+    egal(S.formeDe(S.ETAT.roster.find(j=>j.nom==='Chris Gibson'), 'TORONTO').etat, 'chaud', 'Gibson : ,966 sur 5 matchs contre ,880 dans la ligue → en feu');
+    egal(S.formeDe(S.ETAT.roster.find(j=>j.nom==='Quinn Hughes'), 'TORONTO'), null, 'Joueur absent des 5 derniers matchs : pas de forme');
+    // colonne avant le nom
+    S.ouvrirVue('alignement');
+    const entetes = [...doc.querySelectorAll('#tableAlignement thead th')].map(th => th.textContent.replace(/[▾▴]/g, '').trim());
+    tableauEgal(entetes.slice(0, 2), ['Forme', 'Nom'], 'Colonne Forme avant le nom');
+    const rangee = nom => [...doc.querySelectorAll('#tableAlignement tbody tr')].find(r => r.textContent.includes(nom));
+    egal(rangee('Connor Bedard').querySelector('td.forme').textContent, '🔥', 'Bedard : 🔥');
+    egal(rangee('Mathew Barzal').querySelector('td.forme').textContent, '🧊', 'Barzal : 🧊');
+    ok(rangee('Connor Bedard').querySelector('td.forme').title.includes('10 PTS'), 'Le détail des 5 matchs au survol de l\'icône');
+    egal(rangee('Quinn Hughes').querySelector('td.forme').textContent, '·', 'Sans forme : un point discret');
+    doc.querySelector('#tableAlignement th[data-col="forme"]').click();
+    ok(doc.querySelector('#tableAlignement tbody tr').textContent.includes('Connor Bedard'), 'Tri par forme : le plus en feu en tête');
+    // dans la mini-fiche
+    doc.querySelector('#tableAlignement .nom-joueur[data-nom="Connor Bedard"]').dispatchEvent(new W.MouseEvent('mouseover', {bubbles: true}));
+    ok(doc.getElementById('bulleJoueur').textContent.includes('En feu'), 'La mini-fiche montre aussi la forme');
+    doc.dispatchEvent(new W.KeyboardEvent('keydown', {key: 'Escape'}));
+    doc.querySelector('#tableAlignement th[data-col="ov"]').click();
+    S.poserForme({}, {}, null);
+    viderStats();
+  }
+
   console.log('— Avant le premier match : la saison précédente sert de repère');
   {
     S.poserXtra([{nom:'Connor Bedard', equipe:'TORONTO', pos:'C', gp:82, goals:45, assists:55, pts:100, shots:260, pim:20, mp:1700, hits:60}], '7/1/2026');
