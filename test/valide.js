@@ -648,6 +648,48 @@ const html = lireFichier('index.html')
     egal(S.ETAT.fiche, 'TORONTO 0-0-0', 'Retour à l\'avant-saison');
   }
 
+  console.log('— Mini-fiche au survol du nom d\'un joueur (alignement)');
+  {
+    poserStatsClub(
+      [{nom:'Connor Bedard', pos:'C', gp:12, goals:8, assists:9, pts:17, plusminus:3, pim:4, ppg:2, shg:0, gwg:1, hits:10, shots:40}],
+      [{nom:'Chris Gibson', gp:9, mp:540, avg:2.31, w:6, l:2, t:1, so:1, sa:270, ga:21, svpct:0.922}]);
+    S.poserXtra(S.parseXtraLigue('Connor Bedard  TORONTO  C  12  8  9  17  40  4  250  10 3.33'), '11/12/2026');
+    S.ouvrirVue('alignement');
+    const nomBedard = doc.querySelector('#tableAlignement .nom-joueur[data-nom="Connor Bedard"]');
+    ok(!!nomBedard, 'Le nom du joueur est une cible de survol');
+    egal(doc.querySelectorAll('#tableAlignement .nom-joueur').length, 20, 'Chaque nom de l\'alignement a sa fiche');
+    const bulle = doc.getElementById('bulleJoueur');
+    egal(bulle.hidden, true, 'Fiche cachée au départ');
+    nomBedard.dispatchEvent(new W.MouseEvent('mouseover', {bubbles: true}));
+    egal(bulle.hidden, false, 'Survol du nom : la fiche apparaît');
+    const statsBulle = () => bulle.querySelector('.bulle-tete').textContent + ' | ' +
+      [...bulle.querySelectorAll('.bulle-stat')].map(x => x.children[0].textContent + ' ' + x.children[1].textContent).join(' | ');
+    const t = statsBulle();
+    ok(t.includes('Connor Bedard') && t.includes('PTS 17') && t.includes('B 8') && t.includes('P 9'), 'Buts, passes et points de la saison');
+    ok(t.includes('+/- +3') && t.includes('MEÉ 10') && t.includes('MIN/PJ 20.8'), 'Différentiel, mises en échec, minutes par match');
+    ok(t.includes('%T 20.0'), 'Pourcentage de tirs');
+    doc.querySelector('#tableAlignement td:nth-child(5)').dispatchEvent(new W.MouseEvent('mouseover', {bubbles: true}));
+    egal(bulle.hidden, true, 'Le reste de la rangée ne déclenche pas la fiche : seulement le nom');
+    const nomGibson = doc.querySelector('#tableAlignement .nom-joueur[data-nom="Chris Gibson"]');
+    S.ETAT.limites.set(S.normaliserNom('Chris Gibson'), 40);
+    nomGibson.dispatchEvent(new W.MouseEvent('mouseover', {bubbles: true}));
+    const tg = statsBulle();
+    ok(tg.includes('V-D-N 6-2-1') && tg.includes('MOY 2.31') && tg.includes('%A .922') && tg.includes('Limite 9/40'), 'Gardien : fiche, moyenne, % d\'arrêts, décisions sur la limite');
+    S.ETAT.limites.delete(S.normaliserNom('Chris Gibson'));
+    doc.dispatchEvent(new W.KeyboardEvent('keydown', {key: 'Escape'}));
+    egal(bulle.hidden, true, 'Échap ferme la fiche');
+    nomGibson.dispatchEvent(new W.FocusEvent('focusin', {bubbles: true}));
+    egal(bulle.hidden, false, 'Au clavier : le focus sur le nom ouvre la fiche');
+    nomGibson.dispatchEvent(new W.FocusEvent('focusout', {bubbles: true}));
+    egal(bulle.hidden, true, 'Perte du focus : fiche fermée');
+    const nomHughes = doc.querySelector('#tableAlignement .nom-joueur[data-nom="Quinn Hughes"]');
+    nomHughes.dispatchEvent(new W.MouseEvent('click', {bubbles: true}));
+    ok(!bulle.hidden && bulle.textContent.includes('Aucun match cette saison'), 'Écran tactile : un toucher ouvre la fiche ; joueur sans match');
+    nomHughes.dispatchEvent(new W.MouseEvent('click', {bubbles: true}));
+    egal(bulle.hidden, true, 'Second toucher : fiche fermée');
+    viderStats();
+  }
+
   console.log('— Avant le premier match : la saison précédente sert de repère');
   {
     S.poserXtra([{nom:'Connor Bedard', equipe:'TORONTO', pos:'C', gp:82, goals:45, assists:55, pts:100, shots:260, pim:20, mp:1700, hits:60}], '7/1/2026');

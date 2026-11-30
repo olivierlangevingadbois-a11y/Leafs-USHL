@@ -209,6 +209,21 @@ details.repli > :not(summary){margin:12px 14px;}
 .alerte-ligne.jaune b{color:var(--warn);}
 
 /* Message éphémère */
+/* Mini-fiche d'un joueur (survol du nom dans l'alignement) */
+.nom-joueur{cursor:help; border-bottom:1px dotted var(--txt-faint);}
+.nom-joueur:hover, .nom-joueur:focus-visible{color:var(--bleu-vif); border-bottom-color:var(--bleu-vif); outline:none;}
+.bulle-joueur{position:fixed; z-index:90; width:280px; background:var(--panel2); border:1px solid var(--line);
+  border-top:3px solid var(--bleu-vif); border-radius:var(--rayon); box-shadow:0 10px 28px rgba(0,0,0,.6);
+  padding:10px 12px; pointer-events:none; font-family:var(--font-data);}
+.bulle-tete{display:flex; align-items:center; gap:2px; margin-bottom:8px; font-family:var(--font-body); font-size:.92rem;}
+.bulle-tete b{font-weight:600;}
+.bulle-tete img.logo{margin:0 0 0 auto; width:22px; height:22px;}
+.bulle-grille{display:grid; grid-template-columns:repeat(4, 1fr); gap:4px;}
+.bulle-stat{display:flex; flex-direction:column; align-items:center; gap:1px; background:var(--panel); border-radius:3px; padding:4px 2px;}
+.bulle-stat span{font-size:.56rem; letter-spacing:.8px; text-transform:uppercase; color:var(--txt-faint);}
+.bulle-stat b{font-size:.82rem; font-weight:600; color:var(--txt);}
+.bulle-vide, .bulle-note{font-size:.7rem; color:var(--txt-dim);}
+.bulle-note{margin-bottom:6px; color:var(--warn);}
 .msg-flash{position:fixed; bottom:20px; right:20px; background:var(--bleu); color:#fff; padding:10px 18px; max-width:min(420px, calc(100vw - 40px));
   font-size:.8rem; border-radius:var(--rayon); box-shadow:0 4px 16px rgba(0,0,0,.5); opacity:0; transition:opacity .3s; pointer-events:none; z-index:99;}
 .msg-flash.visible{opacity:1;}

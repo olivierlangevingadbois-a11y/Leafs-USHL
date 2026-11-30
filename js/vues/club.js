@@ -151,7 +151,7 @@ function rendreAlignement(){
     const rSig = eligible ? resign[normaliserNom(j.nom)] : null; // prolongation valable pour les contrats échus seulement
     const dSig = rSig ? (rSig.duree || dureeMaxCharte(rSig.statut)) : null;
     html += `<tr class="${rSig?'resigne':''}">`
-      + `<td>${badgePosition(j.po)}${echap(j.nom)}${etiquetteEtat(j)}${j._transfert?`<span class="tag-transfert" title="Transfert local : arrivé de ${j._transfert} (pas encore traité par la ligue)">via ${j._transfert}</span>`:''}</td>`
+      + `<td>${badgePosition(j.po)}${nomAvecBulle(j, CONFIG.equipe)}${etiquetteEtat(j)}${j._transfert?`<span class="tag-transfert" title="Transfert local : arrivé de ${j._transfert} (pas encore traité par la ligue)">via ${j._transfert}</span>`:''}</td>`
       + `<td>${j.no??'—'}</td><td>${j.po}</td><td>${j.age}</td>`
       + cellulesCotes(j)
       + `<td class="${j.ov>=82?'cote-elite':(j.ov>=78?'cote-forte':'')}"><strong>${j.ovEstime?'~':''}${j.ov}</strong></td>`
