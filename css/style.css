@@ -210,10 +210,10 @@ details.repli > :not(summary){margin:12px 14px;}
 
 /* Message éphémère */
 /* Forme (5 derniers matchs) : colonne avant le nom */
-#tableAlignement td.forme, #tableAlignement th[data-col="forme"]{width:44px; text-align:center !important; padding-left:6px; padding-right:2px;}
-#tableAlignement td.forme{font-family:var(--font-body); font-size:1rem; color:var(--txt-faint); cursor:help;}
-#tableAlignement tbody td:nth-child(2){text-align:left; font-family:var(--font-body); font-weight:500; font-size:.85rem;}
-#tableAlignement th:nth-child(2){text-align:left;}
+#tableAlignement td.forme, #tableAlignement th[data-col="forme"], .table-formation td.forme, .table-formation th[data-col="forme"]{width:44px; text-align:center !important; padding-left:6px; padding-right:2px;}
+.table-formation td.forme, #tableAlignement td.forme{font-family:var(--font-body); font-size:1rem; color:var(--txt-faint); cursor:help;}
+.table-formation tbody td:nth-child(2), #tableAlignement tbody td:nth-child(2){text-align:left; font-family:var(--font-body); font-weight:500; font-size:.85rem;}
+.table-formation th:nth-child(2), #tableAlignement th:nth-child(2){text-align:left;}
 .bulle-forme{margin-top:8px; font-size:.68rem; line-height:1.45; color:var(--txt-dim); border-top:1px dashed var(--line); padding-top:6px;}
 .bulle-forme b{color:var(--txt); font-family:var(--font-body); font-weight:600; margin-right:4px;}
 .bulle-forme.chaud b{color:#ff8a4c;} .bulle-forme.froid b{color:#7cc4ff;}
@@ -334,6 +334,11 @@ tbody tr.resigne td.col-resign{background:#0d1830;}
 .jc-mods{font-size:.68rem; color:var(--bleu-vif); padding:6px 16px 0; font-family:var(--font-data);}
 .jc-mods b{color:var(--accent-vif); font-weight:700;}
 .att-input{width:64px; font-size:.7rem !important; padding:2px 5px !important; text-align:right;}
+.sl-proj{display:flex; align-items:center; gap:8px; flex-wrap:wrap; margin-top:5px; font-family:var(--font-data);
+  font-size:.66rem; color:var(--txt-dim);}
+.sl-proj b{color:var(--txt); font-weight:600;}
+.sl-proj .badge-etat{font-size:.55rem; padding:1px 6px; opacity:.85;}
+.barre .proj-marque{position:absolute; top:-4px; bottom:-4px; width:0; border-left:2px dashed var(--warn); z-index:2;}
 .jc-note{font-size:.68rem; color:var(--txt-faint); padding:8px 16px 12px; border-top:1px dashed var(--line); line-height:1.5;}
 
 /* Trios */

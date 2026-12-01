@@ -9,6 +9,21 @@ const BADGES_NIVEAUX = {
   sousmemo:'<span class="badge-etat sousmemo">Sous le Mémorable</span>',
   indef:'<span class="badge-etat indef">à définir</span>'
 };
+/* Projection sur la saison complète : le total actuel ramené au nombre de
+   matchs de l'équipe (84). Elle n'entre pas dans l'évaluation officielle,
+   qui porte sur les totaux réels — c'est un indicateur de rythme. Seules les
+   statistiques cumulatives (buts, points, mises en échec…) se projettent ;
+   un pourcentage ou un ratio garde sa valeur. La base est le nombre de matchs
+   de l'ÉQUIPE : un joueur blessé ou un gardien partagé garde sa part. */
+function matchsSaisonClub(){
+  return matchsDe(CONFIG.equipe).length || CONFIG.matchsSaison;
+}
+function projectionSaison(cle, valeur, prod){
+  const joues = matchsEquipe(), saison = matchsSaisonClub();
+  if (!STATS_DEF[cle]?.rythme || valeur === null || valeur === undefined || !isFinite(valeur)) return null;
+  if (!prod || prod._reference || joues <= 0 || joues >= saison) return null;
+  return valeur * saison / joues;
+}
 function fmtMod(v){ return v===null||v===undefined ? '—' : (v>0?'+':'')+v; }
 function rendreProgression(){
   const matrices = chargerMatrices();
@@ -51,20 +66,23 @@ function rendreProgression(){
       <div class="jc-corps">`;
     for (const {cle, ev} of evals){
       const def = STATS_DEF[cle];
+      const proj = projectionSaison(cle, ev.valeur, prod);
+      const evProj = proj !== null ? evaluerStat(cle, proj, ev.seuils) : null;
       const cleJoueur = normaliserNom(j.nom);
       const seuils = ev.seuils;
       const memoSeuil = seuils ? seuils[0] : null;
       // barre : échelle linéaire de Décevante (10 %) à Mémorable (90 %)
-      let pctBarre = 0, jalons = '';
+      let pctBarre = 0, jalons = '', pos = null;
       if (seuils && ev.valeur!==null && isFinite(ev.valeur)
           && memoSeuil!==null && seuils[4]!==null && memoSeuil>seuils[4]){
         const dec = seuils[4], memo = memoSeuil;
-        const pos = v => 10 + 80*Math.max(0, Math.min(1, (v-dec)/(memo-dec)));
+        pos = v => 10 + 80*Math.max(0, Math.min(1, (v-dec)/(memo-dec)));
         pctBarre = pos(ev.valeur);
         jalons = [1,2,3].map(i=> seuils[i]!==null?`<div class="jalon" style="left:${pos(seuils[i]).toFixed(1)}%" title="${NIVEAUX[i].nom} : ${fmtStat(cle,seuils[i])}"></div>`:'').join('')
                + `<div class="jalon memo" style="left:90%" title="Mémorable : ${fmtStat(cle,memo)}"></div>`;
       } else if (ev.valeur!==null && memoSeuil!==null && memoSeuil>0){
-        pctBarre = Math.max(0, Math.min(100, ev.valeur/memoSeuil*90));
+        pos = v => Math.max(0, Math.min(100, v/memoSeuil*90));
+        pctBarre = pos(ev.valeur);
         jalons = `<div class="jalon memo" style="left:90%" title="Mémorable : ${fmtStat(cle,memoSeuil)}"></div>`;
       }
       let detailRang = '';
@@ -84,8 +102,10 @@ function rendreProgression(){
         </div>
         <div class="barre">
           ${jalons}
+          ${proj !== null && pos ? `<div class="proj-marque" style="left:${pos(proj).toFixed(1)}%" title="Projection sur ${matchsSaisonClub()} matchs : ${fmtStat(cle, proj)}"></div>` : ''}
           <div class="rempli ${ev.statut==='memorable'?'memo':''}" style="width:${pctBarre.toFixed(1)}%"></div>
         </div>
+        ${proj !== null ? `<div class="sl-proj">Projection sur ${matchsSaisonClub()} matchs : <b>${fmtStat(cle, proj)}</b>${BADGES_NIVEAUX[evProj.statut] || ''}</div>` : ''}
       </div>`;
     }
     html += `</div>`;
