@@ -24,6 +24,21 @@ function projectionSaison(cle, valeur, prod){
   if (!prod || prod._reference || joues <= 0 || joues >= saison) return null;
   return valeur * saison / joues;
 }
+/* Évaluation d'un joueur sur chaque statistique de son profil : le statut
+   officiel (total réel) et, pour une statistique cumulative en cours de
+   saison, le statut que donnerait la projection sur 84 matchs. `attendu` est
+   le statut qui sert aux alertes, aux filtres et au ModS estimé : la
+   projection quand elle existe, sinon le réel. */
+function evaluerJoueur(j, prod, ctx, matrices, overrides){
+  return (j._profil.stats || []).map(cle => {
+    const s = seuilsPour(j, cle, matrices, overrides);
+    const ev = evaluerStat(cle, valeurStat(j, prod, cle, ctx), s.seuils);
+    const proj = projectionSaison(cle, ev.valeur, prod);
+    const evProj = proj !== null ? evaluerStat(cle, proj, s.seuils) : null;
+    return {cle, ev, evProj, proj, attendu: evProj || ev, source: s.source};
+  });
+}
+const enDifficulteStatut = st => st === 'decevante' || st === 'oublier';
 function fmtMod(v){ return v===null||v===undefined ? '—' : (v>0?'+':'')+v; }
 function rendreProgression(){
   const matrices = chargerMatrices();
@@ -38,14 +53,11 @@ function rendreProgression(){
     const p = j._profil;
     const prod = productionDe(j);
     const grpF = j.po==='G'?'g':(j.po==='D'?'d':'av');
-    const evals = p.stats.map(cle=>{
-      const brute = valeurStat(j, prod, cle, ctx);
-      const s = seuilsPour(j, cle, matrices, overrides);
-      const ev = evaluerStat(cle, brute, s.seuils);
-      return {cle, ev, source:s.source};
-    });
-    const nbMemo = evals.filter(e=>e.ev.statut==='memorable').length;
-    const nbDiff = evals.filter(e=>e.ev.statut==='decevante'||e.ev.statut==='oublier').length;
+    const evals = evaluerJoueur(j, prod, ctx, matrices, overrides);
+    // filtres et ModS : sur le rythme (projection) en cours de saison
+    const nbMemo = evals.filter(e=>e.attendu.statut==='memorable').length;
+    const nbDiff = evals.filter(e=>enDifficulteStatut(e.attendu.statut)).length;
+    const projete = evals.some(e=>e.evProj);
     const f = ETAT.filtreProg;
     if (f==='av'&&grpF!=='av') continue;
     if (f==='d'&&grpF!=='d') continue;
@@ -53,7 +65,7 @@ function rendreProgression(){
     if (f==='memo'&&nbMemo===0) continue;
     if (f==='difficulte'&&nbDiff===0) continue;
 
-    const mods = modsEstime(evals);
+    const mods = modsEstime(evals.map(e=>({ev: e.attendu})));
     const four = fourchetteRecote(j, mods);
     const tag = j.po==='G' ? 'g-tag' : (j.po==='D' ? 'd-tag' : '');
     html += `<div class="joueur-carte" data-grp="${grpF}">
@@ -62,12 +74,10 @@ function rendreProgression(){
         <span class="profil-tag ${tag}">${p.profil}</span>
         <span class="jc-meta">${j.age} ans · OV ${j.ov}<br>${fmtArgent(j.salaire)} · ${j.ct} an${j.ct>1?'s':''}</span>
       </div>
-      <div class="jc-mods">ModA ${fmtMod(modA(j))} · ModS estimé <b>${fmtMod(mods)}</b>${mods!==null?` · Recote probable des cotes-clés : <b>${fmtMod(four.min)}</b> à <b>${fmtMod(four.max)}</b>`:''}</div>
+      <div class="jc-mods">ModA ${fmtMod(modA(j))} · ModS ${projete ? '<span title="D\'après la projection sur la saison complète">projeté</span>' : 'estimé'} <b>${fmtMod(mods)}</b>${mods!==null?` · Recote probable des cotes-clés : <b>${fmtMod(four.min)}</b> à <b>${fmtMod(four.max)}</b>`:''}</div>
       <div class="jc-corps">`;
-    for (const {cle, ev} of evals){
+    for (const {cle, ev, proj, evProj} of evals){
       const def = STATS_DEF[cle];
-      const proj = projectionSaison(cle, ev.valeur, prod);
-      const evProj = proj !== null ? evaluerStat(cle, proj, ev.seuils) : null;
       const cleJoueur = normaliserNom(j.nom);
       const seuils = ev.seuils;
       const memoSeuil = seuils ? seuils[0] : null;

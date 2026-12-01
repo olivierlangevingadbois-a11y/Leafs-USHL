@@ -11,16 +11,16 @@ const ETAT_LIGUE = {
   tri: {cotes: {col:'ov', desc:true}, stats: {col:'pts', desc:true}, gardiens: {col:'w', desc:true}}
 };
 const COLONNES_LIGUE = {
-  cotes: [['nom','Nom'],['equipe','Équipe'],['po','PO'],['age','Âge'],
+  cotes: [['forme','Forme','Forme sur les 5 derniers matchs : 🔥 en feu, 🧊 à froid'],['nom','Nom'],['equipe','Équipe'],['po','PO'],['age','Âge'],
     ['it','IT'],['sp','SP'],['st','ST'],['en','EN'],['du','DU'],['di','DI'],['sk','SK'],
     ['pa','PA'],['pc','PC'],['df','DF'],['sc','SC'],['ex','EX'],['ld','LD'],
     ['ov','OV'],['salaire','Salaire'],['ct','CT'],['profil','Profil']],
-  stats: [['nom','Nom'],['equipe','Équipe'],['po','PO'],['ov','OV'],
+  stats: [['forme','Forme','Forme sur les 5 derniers matchs : 🔥 en feu, 🧊 à froid'],['nom','Nom'],['equipe','Équipe'],['po','PO'],['ov','OV'],
     ['gp','PJ','Parties jouées'],['goals','B','Buts'],['assists','P','Passes'],['pts','PTS','Points'],
     ['plusminus','+/-','Différentiel'],['pim','PUN','Minutes de punition'],['ppg','BAN','Buts en avantage numérique'],
     ['gwg','BG','Buts gagnants'],['shots','T','Tirs au but'],['shotpct','%T','Pourcentage de tirs'],
     ['hits','MEÉ','Mises en échec'],['mp','MIN','Minutes jouées'],['mg','MIN/PJ','Minutes par match']],
-  gardiens: [['nom','Nom'],['equipe','Équipe'],['ov','OV'],
+  gardiens: [['forme','Forme','Forme sur les 5 derniers matchs : 🔥 en feu, 🧊 à froid'],['nom','Nom'],['equipe','Équipe'],['ov','OV'],
     ['gp','PJ','Parties jouées'],['w','V','Victoires'],['l','D','Défaites'],['t','N','Nulles'],
     ['avg','MOY','Moyenne de buts alloués'],['svpct','%A',"Pourcentage d'arrêts"],['so','BL','Blanchissages'],
     ['sa','TR','Tirs reçus'],['ga','BC','Buts alloués'],['mp','MIN','Minutes jouées']]
@@ -96,6 +96,7 @@ function rendreLigue(){
   }
   const DU_JOUEUR = ['nom','equipe','po','age','salaire','ct', ...COTES_COLONNES];
   const valeur = (l, c) => c === 'profil' ? l.j._profil.profil
+    : c === 'forme' ? (formeDe(l.j, l.j.equipe)?.score ?? null)
     : c === 'ov' ? ovTri(l.j)
     : DU_JOUEUR.includes(c) ? l.j[c] : l.p?.[c];
   lignes.sort((a,b) => comparer(valeur(a, tri.col), valeur(b, tri.col), tri.desc));
@@ -105,7 +106,7 @@ function rendreLigue(){
   const ovAff = j => j.po === 'G' ? `${j.ovEstime?'~':''}${j.ov}` : ovTri(j).toFixed(2).replace('.', ',');
   const nb = v => v ?? '—';
   const celluleOv = j => `<td class="${j.ov>=82?'cote-elite':(j.ov>=78?'cote-forte':'')}"><strong>${ovAff(j)}</strong></td>`;
-  const tete = (j, rang) => `<td class="rang">${rang}</td><td>${badgePosition(j.po)}${echap(j.nom)}${etiquetteEtat(j)}</td>
+  const tete = (j, rang) => `<td class="rang">${rang}</td>${celluleForme(j, j.equipe)}<td>${badgePosition(j.po)}${nomAvecBulle(j, j.equipe)}${etiquetteEtat(j)}</td>
     <td class="equipe ${j.equipe===CONFIG.equipe?'eq-club':''}" title="${echap(CLUBS[j.equipe]?.nom || j.equipe)}">${imgLogo(j.equipe)}${j.equipe}</td>`;
   let html = enteteTriable(COLONNES_LIGUE[vue], tri).replace('<tr>', '<tr><th class="sans-tri rang">#</th>') + '<tbody>';
   visibles.forEach(({j, p}, i) => {
