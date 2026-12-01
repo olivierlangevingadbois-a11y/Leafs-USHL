@@ -43,15 +43,13 @@ function alertesDG(){
     for (const j of actifs){
       const prod = productionDe(j);
       if (!prod || prod._reference) continue;
-      const mauvaises = (j._profil.stats||[]).some(cle=>{
-        const ev = evaluerStat(cle, valeurStat(j, prod, cle, ctx), seuilsPour(j, cle, matrices, overrides).seuils);
-        return ev.statut==='decevante' || ev.statut==='oublier';
-      });
-      if (mauvaises) enDifficulte.push(j.nom);
+      // sur le rythme de la saison (projection sur 84 matchs), pas sur des totaux partiels
+      const mauvaises = evaluerJoueur(j, prod, ctx, matrices, overrides).filter(e => enDifficulteStatut(e.attendu.statut));
+      if (mauvaises.length) enDifficulte.push(`${echap(j.nom)} <span class="alerte-stats">(${mauvaises.map(e => STATS_DEF[e.cle].court).join(', ')})</span>`);
     }
     if (enDifficulte.length){
-      const noms = enDifficulte.slice(0,4).map(echap).join(', ') + (enDifficulte.length>4 ? '…' : '');
-      alertes.push({niveau:'jaune', texte:`<b>${enDifficulte.length} joueur${enDifficulte.length>1?'s':''} sous les attentes</b> (statut Décevante ou pire) : ${noms} — voir l'onglet Progression, filtre «En difficulté».`});
+      const noms = enDifficulte.slice(0,6).join(', ') + (enDifficulte.length>6 ? ` et ${enDifficulte.length-6} autre${enDifficulte.length>7?'s':''}` : '');
+      alertes.push({niveau:'jaune', texte:`<b>${enDifficulte.length} joueur${enDifficulte.length>1?'s':''} sous les attentes</b> au rythme actuel (projection Décevante ou pire) : ${noms} — voir l'onglet Progression, filtre «En difficulté».`});
     }
   }
   return alertes;
@@ -115,7 +113,7 @@ function rendreSommaireClub(){
     </div>
     <div class="stat-carte carte-masse ${masse>cap?'alerte':''}">
       <div class="lbl">Masse salariale</div>
-      <div class="val">${fmtArgent(masse)}</div>
+      <div class="val" title="${fmtArgent(masse)}">${(masse/1e6).toFixed(2).replace('.', ',')} M$</div>
       <div class="det">plafond ${fmtArgent(cap)} · marge ${fmtArgent(cap-masse)}${sansContrat?` · ${sansContrat} contrat${pluriel(sansContrat)} à 0 an exclu${pluriel(sansContrat)}`:''}${nbResignes?` · ${nbResignes} prolongé${pluriel(nbResignes)}`:''}</div>
     </div>
     <div class="stat-carte"><div class="lbl">Joueurs actifs</div><div class="val">${actifs.length}</div>
@@ -123,7 +121,20 @@ function rendreSommaireClub(){
     <div class="stat-carte orange"><div class="lbl">Vedettes (80+ OV)</div><div class="val">${actifs.filter(j=>j.ov>=80).length}</div>
       <div class="det">OV moyen ${moyOV.toFixed(1)}</div></div>
     <div class="stat-carte"><div class="lbl">Contrats qui expirent</div><div class="val">${expirants}</div>
-      <div class="det">CT = 1 an</div></div>`;
+      <div class="det">CT = 1 an</div></div>
+    ${carteDerniersMatchs()}`;
+}
+/* Les 5 derniers résultats du club et son prochain match (calendrier). */
+function carteDerniersMatchs(){
+  const matchs = matchsDe(CONFIG.equipe);
+  if (!matchs.length) return '';
+  const joues = matchs.filter(m => m.joue).slice(-5);
+  const prochain = matchs.find(m => !m.joue);
+  const abr = code => CLUBS[code]?.abr || code;
+  const pastilles = joues.map(m => `<span class="res-pastille res-${m.res}" title="Jour ${m.jour} — ${m.dom ? 'contre' : 'à'} ${echap(CLUBS[m.adv]?.nom || m.adv)} : ${m.bp}-${m.bc}${m.prol ? ' en prolongation' : ''}">${m.res}</span>`).join('');
+  return `<div class="stat-carte carte-matchs"><div class="lbl">5 derniers matchs</div>
+      <div class="val">${pastilles || '—'}</div>
+      <div class="det">${prochain ? `prochain : ${prochain.dom ? 'vs' : '@'} ${abr(prochain.adv)}, jour ${prochain.jour}` : 'saison terminée'}</div></div>`;
 }
 
 /* ---------- Formation ---------- */

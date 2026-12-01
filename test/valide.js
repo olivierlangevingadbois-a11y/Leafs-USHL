@@ -762,6 +762,64 @@ const html = lireFichier('index.html')
     viderStats();
   }
 
+  console.log('— Attentes au rythme de la saison (projection), forme dans la ligue, rythme au classement');
+  {
+    // le club a joué 10 matchs (décisions de son gardien) ; Bedard : 9 points (rythme 76 sur 84), Barzal : 2 points (rythme 17)
+    poserStatsClub(
+      [{nom:'Connor Bedard', pos:'C', gp:10, goals:4, assists:5, pts:9, plusminus:1, pim:2, ppg:1, shg:0, gwg:1, hits:5, shots:30},
+       {nom:'Mathew Barzal', pos:'C', gp:10, goals:1, assists:1, pts:2, plusminus:-4, pim:2, ppg:0, shg:0, gwg:0, hits:5, shots:20}],
+      [{nom:'Chris Gibson', gp:10, mp:600, avg:2.8, w:5, l:4, t:1, so:0, sa:300, ga:28, svpct:0.907}]);
+    egal(S.matchsEquipe(), 10, 'Le club a joué 10 matchs');
+    const evB = S.ETAT.roster.find(j=>j.nom==='Connor Bedard');
+    const ctxP = {pmRangs: S.calculerPmRangs(S.ETAT.scoring.patineurs), limites: S.ETAT.limites};
+    const evals = S.evaluerJoueur(evB, S.productionDe(evB), ctxP, {}, {});
+    const ePts = evals.find(e => e.cle === 'pts');
+    egal(ePts.ev.statut, 'oublier', 'Statut officiel sur le total réel (9 points) : À oublier');
+    proche(ePts.proj, 75.6, 1e-9, 'Projection : 9 × 84 ÷ 10 = 75,6');
+    egal(ePts.attendu, ePts.evProj, 'Le statut retenu pour les alertes est celui de la projection');
+    const alertes = S.alertesDG().filter(x => x.texte.includes('sous les attentes'));
+    ok(alertes.length === 1 && alertes[0].texte.includes('Mathew Barzal') && !alertes[0].texte.includes('Connor Bedard'),
+      'Alerte «sous les attentes» au rythme actuel : Barzal (rythme 17 points), pas Bedard (rythme 76)');
+    ok(alertes[0].texte.includes('au rythme actuel'), 'L\'alerte dit qu\'elle porte sur le rythme');
+    S.ouvrirVue('progression');
+    doc.querySelector('#progFiltres button[data-f="difficulte"]').click();
+    const enDiff = [...doc.querySelectorAll('#progGrille .jc-nom')].map(n => n.textContent);
+    ok(enDiff.includes('Mathew Barzal') && !enDiff.includes('Connor Bedard'), 'Filtre «En difficulté» sur le rythme');
+    ok(doc.querySelector('#progGrille .jc-mods').textContent.includes('ModS projeté'), 'ModS projeté en cours de saison');
+    doc.querySelector('#progFiltres button[data-f="tous"]').click();
+    // forme dans la table des joueurs de la ligue
+    S.poserForme({[S.cleJoueur('Connor Bedard', 'TORONTO')]: [5, 3, 4, 7, 2, 15, 3, 100, '1.2.1.2.1']}, {}, 10);
+    S.ouvrirVue('joueurs');
+    doc.getElementById('ligueEquipe').value = 'TORONTO';
+    doc.getElementById('ligueEquipe').dispatchEvent(new W.Event('change'));
+    const entetesL = [...doc.querySelectorAll('#tableLigue thead th')].map(th => th.textContent.replace(/[▾▴]/g, '').trim());
+    tableauEgal(entetesL.slice(0, 3), ['#', 'Forme', 'Nom'], 'Table des joueurs : rang, forme, nom');
+    doc.querySelector('#tableLigue th[data-col="forme"]').click();
+    const premiere = doc.querySelector('#tableLigue tbody tr');
+    ok(premiere.textContent.includes('Connor Bedard') && premiere.querySelector('td.forme').textContent === '🔥', 'Tri par forme : les joueurs en feu de la ligue en tête');
+    ok(!!premiere.querySelector('.nom-joueur[data-equipe="TORONTO"]'), 'Mini-fiche au survol des noms de la ligue');
+    doc.getElementById('ligueEquipe').value = '';
+    doc.getElementById('ligueEquipe').dispatchEvent(new W.Event('change'));
+    doc.querySelector('#tableLigue th[data-col="ov"]').click();
+    // trios : la forme dans les listes
+    S.ouvrirVue('trios');
+    ok([...doc.querySelectorAll('#triosZone option')].some(o => o.textContent.startsWith('🔥 Connor Bedard')), 'Trios : les joueurs en feu marqués dans les listes');
+    // classement : rythme de points
+    S.ouvrirVue('classement');
+    const rangTor = [...doc.querySelectorAll('#classementZone tbody tr')].find(r => r.textContent.includes('TORONTO'));
+    egal(rangTor.querySelector('td.rythme').textContent, '92', 'Classement : rythme de points (11 pts en 10 matchs → 92 sur 84)');
+    // Mon club : derniers résultats
+    S.poserCalendrier([1,2,3,4,5,6,7].map(n => ({jour: n, num: n <= 6 ? n : null, vis: n % 2 ? 'TORONTO' : 'BOSTON', loc: n % 2 ? 'BOSTON' : 'TORONTO',
+      bv: n <= 6 ? (n === 3 ? 4 : 1) : null, bl: n <= 6 ? 2 : null, prol: n === 6})), {date: new Date().toISOString()});
+    S.ouvrirVue('alignement');
+    const carteM = doc.querySelector('#alignSommaire .carte-matchs');
+    ok(!!carteM, 'Mon club : carte des 5 derniers matchs');
+    tableauEgal([...carteM.querySelectorAll('.res-pastille')].map(x => x.textContent), ['V', 'V', 'V', 'D', 'V'], 'Les 5 derniers résultats (jours 2 à 6), du plus ancien au plus récent');
+    ok(carteM.textContent.includes('prochain : @ BOS, jour 7'), 'Et le prochain match');
+    S.poserCalendrier([], {}); S.poserForme({}, {}, null);
+    viderStats();
+  }
+
   console.log('— Avant le premier match : la saison précédente sert de repère');
   {
     S.poserXtra([{nom:'Connor Bedard', equipe:'TORONTO', pos:'C', gp:82, goals:45, assists:55, pts:100, shots:260, pim:20, mp:1700, hits:60}], '7/1/2026');
@@ -1313,9 +1371,9 @@ const html = lireFichier('index.html')
     ok(!!rangBigras && rangBigras.textContent.includes('88,97'), 'OV exact de Bigras affiché (88,97 — cotes du site)');
     ok(rangBigras.textContent.includes('96'), 'Cote IT de Bigras affichée (96)');
   }
-  // tri par défaut : OV (exact) décroissant — colonne 19 (après le rang)
+  // tri par défaut : OV (exact) décroissant — colonne 20 (après le rang et la forme)
   {
-    const ovs = [...doc.querySelectorAll('#tableLigue tbody tr td:nth-child(19)')].slice(0,5)
+    const ovs = [...doc.querySelectorAll('#tableLigue tbody tr td:nth-child(20)')].slice(0,5)
       .map(td=>parseFloat(td.textContent.replace('~','').replace(',','.')));
     ok(ovs.every((v,i)=>i===0 || v<=ovs[i-1]), 'Tri par OV exact décroissant par défaut');
   }
@@ -1355,7 +1413,7 @@ const html = lireFichier('index.html')
   // tri par salaire au clic
   doc.querySelector('#tableLigue th[data-col="salaire"]').click();
   {
-    const sals = [...doc.querySelectorAll('#tableLigue tbody tr td:nth-child(20)')].slice(0,3)
+    const sals = [...doc.querySelectorAll('#tableLigue tbody tr td:nth-child(21)')].slice(0,3)
       .map(td=>S.parseArgent(td.textContent.replace(' $','')));
     ok(sals[0] >= sals[1] && sals[1] >= sals[2], 'Clic sur Salaire → tri décroissant');
   }

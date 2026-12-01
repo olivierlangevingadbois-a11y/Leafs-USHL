@@ -166,8 +166,9 @@ td.cote-elite{color:var(--bleu-vif); font-weight:700;}
 /* tables qui commencent par un rang : le nom est la deuxième colonne */
 th.rang, td.rang, table.classement td:first-child{width:38px; text-align:right !important; color:var(--txt-faint);
   font-family:var(--font-data) !important; font-size:.72rem !important; font-weight:400 !important;}
-#tableLigue th:nth-child(2), #tableLigue th:nth-child(3), #tableLigue td:nth-child(3){text-align:left;}
-#tableLigue td:nth-child(2), table.classement td:nth-child(2){text-align:left; font-family:var(--font-body); font-weight:500; font-size:.85rem;}
+#tableLigue th:nth-child(3), #tableLigue th:nth-child(4), #tableLigue td:nth-child(4){text-align:left;}
+#tableLigue td.forme, #tableLigue th[data-col="forme"]{width:44px; text-align:center !important; font-family:var(--font-body); font-size:1rem; color:var(--txt-faint); cursor:help;}
+#tableLigue td:nth-child(3), table.classement td:nth-child(2){text-align:left; font-family:var(--font-body); font-weight:500; font-size:.85rem;}
 .classement-groupes{display:grid; grid-template-columns:repeat(auto-fit,minmax(460px,1fr)); gap:4px 18px;}
 .classement-groupes .titre-bloc{margin-top:14px;}
 
@@ -203,6 +204,7 @@ details.repli > :not(summary){margin:12px 14px;}
 .alerte-ligne{background:var(--panel); border:1px solid var(--line); border-left:3px solid var(--txt-faint); border-radius:var(--rayon);
   padding:8px 12px; font-family:var(--font-data); font-size:.74rem; color:var(--txt-dim); line-height:1.5;}
 .alerte-ligne b{color:var(--txt);}
+.alerte-stats{color:var(--txt-faint);}
 .alerte-ligne.rouge{border-left-color:var(--bad);}
 .alerte-ligne.rouge b{color:var(--bad);}
 .alerte-ligne.jaune{border-left-color:var(--warn);}
@@ -214,6 +216,12 @@ details.repli > :not(summary){margin:12px 14px;}
 .table-formation td.forme, #tableAlignement td.forme{font-family:var(--font-body); font-size:1rem; color:var(--txt-faint); cursor:help;}
 .table-formation tbody td:nth-child(2), #tableAlignement tbody td:nth-child(2){text-align:left; font-family:var(--font-body); font-weight:500; font-size:.85rem;}
 .table-formation th:nth-child(2), #tableAlignement th:nth-child(2){text-align:left;}
+.res-pastille{display:inline-grid; place-items:center; width:24px; height:24px; margin-right:4px; border-radius:5px; font-family:var(--font-body);
+  font-size:.8rem; font-weight:700; cursor:help; vertical-align:middle;}
+.res-pastille.res-V{background:rgba(62,207,142,.18); color:var(--ok); border:1px solid rgba(62,207,142,.45);}
+.res-pastille.res-D{background:rgba(224,82,82,.15); color:var(--bad); border:1px solid rgba(224,82,82,.4);}
+.res-pastille.res-N{background:rgba(147,165,194,.15); color:var(--txt-dim); border:1px solid var(--line);}
+table.classement td.rythme{color:var(--txt-dim);}
 .bulle-forme{margin-top:8px; font-size:.68rem; line-height:1.45; color:var(--txt-dim); border-top:1px dashed var(--line); padding-top:6px;}
 .bulle-forme b{color:var(--txt); font-family:var(--font-body); font-weight:600; margin-right:4px;}
 .bulle-forme.chaud b{color:#ff8a4c;} .bulle-forme.froid b{color:#7cc4ff;}

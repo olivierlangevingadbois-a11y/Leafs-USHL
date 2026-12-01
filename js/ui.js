@@ -69,6 +69,11 @@ function libelleIndisponibilite(code){
   if (code === 'IN') return 'Blessé';
   return 'Indisponible (' + code + ')';
 }
+/* Préfixe de forme pour un texte (listes déroulantes des trios). */
+function iconeForme(j, equipe = CONFIG.equipe){
+  const etat = formeDe(j, equipe)?.etat;
+  return etat === 'chaud' ? '🔥 ' : etat === 'froid' ? '🧊 ' : '';
+}
 /* Icône de forme (5 derniers matchs) : 🔥 chaud, 🧊 froid. */
 function celluleForme(j, equipe){
   const fo = formeDe(j, equipe);

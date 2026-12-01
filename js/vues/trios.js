@@ -64,7 +64,7 @@ function rendreTrios(){
       corps += `<div class="trio-slot"><span class="poste">${plabel}</span>
         <select data-slot="${id}" class="${!jSel?'vide':''}${jSel&&usage[fam][val]>1?' double':''}">
           <option value="">—</option>
-          ${dispo.map(j=>`<option value="${echap(j.nom)}"${j.nom===val?' selected':''}>${echap(j.nom)} (${j.po} · OV ${j.ovEstime?'~':''}${j.ov})</option>`).join('')}
+          ${dispo.map(j=>`<option value="${echap(j.nom)}"${j.nom===val?' selected':''}>${iconeForme(j)}${echap(j.nom)} (${j.po} · OV ${j.ovEstime?'~':''}${j.ov})</option>`).join('')}
         </select></div>`;
     }
     const moy = ovs.length===bloc.postes.length ? (ovs.reduce((a,b)=>a+b,0)/ovs.length).toFixed(1) : null;
