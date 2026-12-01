@@ -305,7 +305,7 @@ window.__TML__ = {
   litTrios, ecritTrios, autoTrios, rendreTrios, texteTrios,
   classementTrie, rendreClassement, contenuBulle, nomAvecBulle, poserForme, formeDe, SEUILS_FORME, celluleForme,
   parseSommaireMatch, formeDepuisSommaires, CLES_FORME, CLES_FORME_G, ETAT_EQUIPE, choisirEquipe, rendreEquipe, rendreCalendrier, periodesSaison,
-  bilanCalendrier, matchsDe, jourCourant, poserCalendrier, parseCalendrier, CLES_MATCH, ficheCalendrier, ETAT_LIGUE, joueursLigueFiltres, rendreLigue,
+  bilanCalendrier, matchsDe, jourCourant, projectionSaison, matchsSaisonClub, tableFormationEquipe, poserCalendrier, parseCalendrier, CLES_MATCH, ficheCalendrier, ETAT_LIGUE, joueursLigueFiltres, rendreLigue,
   cotesY21De, baseS21, recotesEquipe, rendreRecotes, classementRecotes, texteClassementRecotes, rendreClassementRecotes,
   telechargerFichesEquipe,
   ECHANGE, projectionEchange, bilanClub, rendreEchange, resignatureStandard, salaireSaisonEchange, ovExact,

@@ -83,7 +83,7 @@ const CONFIG = {
      Le bouton «Actualiser» relit toujours tout. */
   ttl: { api: 5*60*1000, pages: 3*3600*1000, limites: 3600*1000, fiche: 12*3600*1000 },
   delai: { api: 12000, relais: 12000, avanceRelaisPrefere: 2500 },
-  matchsSaison: 82
+  matchsSaison: 84          // matchs par équipe (calendrier de ushl.ca)
 };
 
 /* Clés de stockage. Les matrices, la cache et l'instantané de la ligue valent

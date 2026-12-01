@@ -631,6 +631,18 @@ const html = lireFichier('index.html')
     egal(S.matchsEquipe(), 9, 'Matchs disputés par le club');
     S.rendreEntete();
     ok(doc.getElementById('rangEquipe').textContent.includes('13 pts'), 'Points au classement dans l\'en-tête');
+    // projection sur la saison, sur les cartes de progression
+    proche(S.projectionSaison('pts', 17, prod), 17 * 84 / 9, 1e-9, 'Projection : 17 points en 9 matchs de l\'équipe → 158,7 sur 84');
+    egal(S.projectionSaison('shotpct', 20, prod), null, 'Un pourcentage ne se projette pas');
+    egal(S.projectionSaison('pts', 17, Object.assign({}, prod, {_reference: true})), null, 'Pas de projection sur la saison précédente');
+    S.rendreProgression();
+    const carteB = [...doc.querySelectorAll('#progGrille .joueur-carte')].find(c => c.querySelector('.jc-nom').textContent === 'Connor Bedard');
+    const lignePts = [...carteB.querySelectorAll('.stat-ligne')].find(l => l.querySelector('.nom-stat').textContent.startsWith('Points'));
+    ok(lignePts.querySelector('.sl-proj')?.textContent.includes('Projection sur 84 matchs : 158.7'), 'Carte : projection des points sous le total');
+    ok(!!lignePts.querySelector('.sl-proj .badge-etat'), 'Carte : statut que donnerait la projection');
+    ok(!!lignePts.querySelector('.barre .proj-marque'), 'Carte : repère de la projection sur la barre');
+    const lignePct = [...carteB.querySelectorAll('.stat-ligne')].find(l => l.querySelector('.nom-stat').textContent.startsWith('% de tirs'));
+    ok(!lignePct.querySelector('.sl-proj'), 'Carte : pas de projection pour le % de tirs');
     S.ouvrirVue('production');
     const lignesProd = [...doc.querySelectorAll('#tableProduction tbody tr')];
     ok(lignesProd[0].textContent.includes('Connor Bedard'), 'Table de production : meilleur pointeur en tête');
@@ -2337,13 +2349,26 @@ const html = lireFichier('index.html')
     ok(page.querySelector('.eq-tete img')?.src.endsWith('BOS_dark.svg'), 'Logo de l\'équipe');
     ok(page.querySelector('.eq-tete-fiche').textContent.includes('2-0-1'), 'Fiche de l\'équipe');
     ok(page.textContent.includes('Prochain match') && page.textContent.includes('@ SJS'), 'Prochain match : à San Jose');
-    egal(page.querySelectorAll('#equipeContenu .cal-case.dom, #equipeContenu .cal-case.ext').length, 5, 'Son calendrier : 5 matchs');
-    ok(page.querySelector('#equipeContenu .cal-case.dom')?.getAttribute('style').includes('#FFB81C'), 'Matchs à domicile aux couleurs des Bruins');
-    page.querySelector('.eq-onglets button[data-onglet="formation"]').click();
+    // Formation : l'onglet par défaut, avec toutes les cotes
+    egal(page.querySelector('.eq-onglets button.actif').dataset.onglet, 'formation', 'La page d\'équipe s\'ouvre sur sa formation');
     egal(doc.querySelectorAll('#equipeContenu tbody tr').length, S.joueursEquipe('BOSTON').length, 'Onglet Formation : tous ses joueurs');
-    page.querySelector('.eq-onglets button[data-onglet="stats"]').click();
-    ok(doc.getElementById('equipeContenu').textContent.includes('Aucun match'), 'Onglet Statistiques : rien avant le premier match');
+    const entetesEq = [...doc.querySelectorAll('#equipeContenu thead th')].map(th => th.textContent.replace(/[▾▴]/g, '').trim());
+    tableauEgal(entetesEq.slice(0, 2), ['Forme', 'Nom'], 'Formation d\'équipe : colonne Forme avant le nom');
+    ok(['IT','SP','ST','EN','DU','DI','SK','PA','PC','DF','SC','EX','LD','OV'].every(h => entetesEq.includes(h)), 'Les 13 cotes et l\'OV de chaque joueur');
+    egal(doc.querySelectorAll('#equipeContenu .nom-joueur[data-equipe="BOSTON"]').length, S.joueursEquipe('BOSTON').length, 'Mini-fiche au survol de chaque nom');
+    const premierOv = () => +doc.querySelector('#equipeContenu tbody tr td:nth-child(19)').textContent.replace('~', '');
+    const ovMax = Math.max(...S.joueursEquipe('BOSTON').map(j => j.ov));
+    egal(premierOv(), ovMax, 'Triée par OV décroissant');
+    doc.querySelector('#equipeContenu th[data-col="age"]').click();
+    const ages = [...doc.querySelectorAll('#equipeContenu tbody tr td:nth-child(5)')].map(td => +td.textContent);
+    ok(ages.every((v, i) => i === 0 || v <= ages[i-1]), 'Clic sur un en-tête : tri par cette colonne');
+    doc.querySelector('#equipeContenu th[data-col="ov"]').click();
     page.querySelector('.eq-onglets button[data-onglet="calendrier"]').click();
+    egal(doc.querySelectorAll('#equipeContenu .cal-case.dom, #equipeContenu .cal-case.ext').length, 5, 'Son calendrier : 5 matchs');
+    ok(doc.querySelector('#equipeContenu .cal-case.dom')?.getAttribute('style').includes('#FFB81C'), 'Matchs à domicile aux couleurs des Bruins');
+    doc.querySelector('#equipePage .eq-onglets button[data-onglet="stats"]').click();
+    ok(doc.getElementById('equipeContenu').textContent.includes('Aucun match'), 'Onglet Statistiques : rien avant le premier match');
+    doc.querySelector('#equipePage .eq-onglets button[data-onglet="formation"]').click();
     // depuis le classement
     S.ouvrirVue('classement');
     doc.querySelector('#classementZone a[data-equipe="TORONTO"]').click();

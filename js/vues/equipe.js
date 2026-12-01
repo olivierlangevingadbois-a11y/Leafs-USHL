@@ -5,7 +5,7 @@
    calendrier, sa formation et ses statistiques. L'adresse suit l'équipe
    (#equipes/BOSTON). Le calendrier sert aussi à «Mon club».
    ===================================================================== */
-const ETAT_EQUIPE = {code: CONFIG.equipe, onglet: 'calendrier', periodes: {}};
+const ETAT_EQUIPE = {code: CONFIG.equipe, onglet: 'formation', periodes: {}, tri: {col: 'ov', desc: true}};
 
 /* ---------- Calendrier ----------
    ushl.ca compte la saison en jours de simulation (Jour 1 à 143), sans vraies
@@ -174,7 +174,7 @@ function rendreEquipe(){
         <div class="det">${joueurs.length} joueurs · OV moyen ${joueurs.length ? (joueurs.reduce((n, j) => n + j.ov, 0) / joueurs.length).toFixed(1) : '—'}</div></div>
     </div>
     <div class="segments eq-onglets" role="group" aria-label="Contenu de la page d'équipe">
-      ${[['calendrier','Calendrier'],['formation','Formation'],['stats','Statistiques']].map(([k, l]) =>
+      ${[['formation','Formation'],['calendrier','Calendrier'],['stats','Statistiques']].map(([k, l]) =>
         `<button data-onglet="${k}" class="${ETAT_EQUIPE.onglet === k ? 'actif' : ''}">${l}</button>`).join('')}
     </div>
     <div id="equipeContenu"></div>`;
@@ -183,19 +183,27 @@ function rendreEquipe(){
   }));
   const contenu = document.getElementById('equipeContenu');
   if (ETAT_EQUIPE.onglet === 'calendrier') rendreCalendrier(code, contenu, 'equipe');
-  else if (ETAT_EQUIPE.onglet === 'formation') contenu.innerHTML = tableFormationEquipe(code, joueurs);
+  else if (ETAT_EQUIPE.onglet === 'formation'){
+    contenu.innerHTML = tableFormationEquipe(code, joueurs);
+    brancherTri(contenu.querySelector('table'), ETAT_EQUIPE.tri, rendreEquipe);
+  }
   else contenu.innerHTML = tableStatsEquipe(code, joueurs);
 }
 
-/* Formation d'une équipe : cotes principales, profil, contrat. */
+/* Formation d'une équipe : forme, les 13 cotes, OV, profil, contrat — comme
+   celle du club, triable, avec la mini-fiche au survol du nom. */
 function tableFormationEquipe(code, joueurs){
-  const ordrePo = {C: 0, AG: 1, AD: 2, D: 3, G: 4};
-  const liste = [...joueurs].sort((a, b) => (ordrePo[a.po] ?? 9) - (ordrePo[b.po] ?? 9) || b.ov - a.ov);
-  return `<div class="table-wrap"><table><thead><tr><th class="sans-tri">Nom</th><th class="sans-tri">No</th><th class="sans-tri">PO</th>
-    <th class="sans-tri">Âge</th><th class="sans-tri">OV</th><th class="sans-tri gauche">Profil</th><th class="sans-tri">Salaire</th><th class="sans-tri">CT</th></tr></thead><tbody>`
-    + liste.map(j => `<tr><td>${badgePosition(j.po)}${echap(j.nom)}${etiquetteEtat(j)}</td><td>${j.no ?? '—'}</td><td>${j.po}</td><td>${j.age}</td>
-      <td class="${j.ov>=82?'cote-elite':(j.ov>=78?'cote-forte':'')}"><strong>${j.ovEstime ? '~' : ''}${j.ov}</strong></td>
-      <td class="gauche">${etiquetteProfil(j)}</td><td>${fmtArgent(j.salaire)}</td><td>${j.ct ?? '—'}</td></tr>`).join('')
+  const tri = ETAT_EQUIPE.tri;
+  const cols = [['forme','Forme','Forme sur les 5 derniers matchs : 🔥 en feu, 🧊 à froid'],['nom','Nom'],['no','No'],['po','PO'],['age','Âge'],
+    ...COTES_COLONNES.map(c => [c, c === 'sc' ? 'SC' : c.toUpperCase()]),
+    ['ov','OV'],['profil','Profil'],['salaire','Salaire'],['ct','CT']];
+  const valeur = (j, c) => c === 'profil' ? j._profil.profil : c === 'forme' ? (formeDe(j, code)?.score ?? null) : j[c];
+  const liste = [...joueurs].sort((a, b) => comparer(valeur(a, tri.col), valeur(b, tri.col), tri.desc));
+  return `<div class="table-wrap"><table id="tableFormationEquipe" class="table-formation">${enteteTriable(cols, tri)}<tbody>`
+    + liste.map(j => `<tr>${celluleForme(j, code)}<td>${badgePosition(j.po)}${nomAvecBulle(j, code)}${etiquetteEtat(j)}</td>`
+      + `<td>${j.no ?? '—'}</td><td>${j.po}</td><td>${j.age}</td>${cellulesCotes(j)}`
+      + `<td class="${j.ov>=82?'cote-elite':(j.ov>=78?'cote-forte':'')}"><strong>${j.ovEstime ? '~' : ''}${j.ov}</strong></td>`
+      + `<td class="gauche">${etiquetteProfil(j)}</td><td>${fmtArgent(j.salaire)}</td><td>${j.ct ?? '—'}</td></tr>`).join('')
     + '</tbody></table></div>';
 }
 /* Statistiques de la saison d'une équipe : patineurs puis gardiens. */
@@ -208,11 +216,11 @@ function tableStatsEquipe(code, joueurs){
   return `<div class="table-wrap"><table><thead><tr><th class="sans-tri">Patineurs</th><th class="sans-tri">PJ</th><th class="sans-tri">B</th>
     <th class="sans-tri">P</th><th class="sans-tri">PTS</th><th class="sans-tri">+/-</th><th class="sans-tri">PUN</th><th class="sans-tri">BAN</th>
     <th class="sans-tri">T</th><th class="sans-tri">MEÉ</th><th class="sans-tri">MIN</th></tr></thead><tbody>`
-    + patineurs.map(({j, p}) => `<tr><td>${badgePosition(j.po)}${echap(j.nom)}</td><td>${nb(p.gp)}</td><td>${nb(p.goals)}</td><td>${nb(p.assists)}</td>
+    + patineurs.map(({j, p}) => `<tr><td>${badgePosition(j.po)}${nomAvecBulle(j, code)}</td><td>${nb(p.gp)}</td><td>${nb(p.goals)}</td><td>${nb(p.assists)}</td>
       <td><strong>${nb(p.pts)}</strong></td><td>${fmtStat('plusminus', p.plusminus)}</td><td>${nb(p.pim)}</td><td>${nb(p.ppg)}</td>
       <td>${nb(p.shots)}</td><td>${nb(p.hits)}</td><td>${nb(p.mp)}</td></tr>`).join('')
     + (gardiens.length ? `<tr class="sous-entete"><td>Gardiens</td><td>PJ</td><td>V</td><td>D</td><td>N</td><td>MOY</td><td>%A</td><td>BL</td>
-      <td colspan="3" class="gauche">MIN</td></tr>` + gardiens.map(({j, p}) => `<tr><td>${badgePosition('G')}${echap(j.nom)}</td>
+      <td colspan="3" class="gauche">MIN</td></tr>` + gardiens.map(({j, p}) => `<tr><td>${badgePosition('G')}${nomAvecBulle(j, code)}</td>
       <td>${nb(p.gp)}</td><td>${nb(p.w)}</td><td>${nb(p.l)}</td><td>${nb(p.t)}</td><td>${p.avg != null ? p.avg.toFixed(2) : '—'}</td>
       <td>${p.svpct != null ? p.svpct.toFixed(3).replace(/^0/, '') : '—'}</td><td>${nb(p.so)}</td><td colspan="3" class="gauche">${nb(p.mp)}</td></tr>`).join('') : '')
     + '</tbody></table></div>';
