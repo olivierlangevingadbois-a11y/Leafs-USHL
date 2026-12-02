@@ -197,7 +197,7 @@ function tableFormationEquipe(code, joueurs){
   const cols = [['forme','Forme','Forme sur les 5 derniers matchs : 🔥 en feu, 🧊 à froid'],['nom','Nom'],['no','No'],['po','PO'],['age','Âge'],
     ...COTES_COLONNES.map(c => [c, c === 'sc' ? 'SC' : c.toUpperCase()]),
     ['ov','OV'],['profil','Profil'],['salaire','Salaire'],['ct','CT']];
-  const valeur = (j, c) => c === 'profil' ? j._profil.profil : c === 'forme' ? (formeDe(j, code)?.score ?? null) : j[c];
+  const valeur = (j, c) => c === 'profil' ? j._profil.profil : c === 'forme' ? triForme(formeDe(j, code)) : j[c];
   const liste = [...joueurs].sort((a, b) => comparer(valeur(a, tri.col), valeur(b, tri.col), tri.desc));
   return `<div class="table-wrap"><table id="tableFormationEquipe" class="table-formation">${enteteTriable(cols, tri)}<tbody>`
     + liste.map(j => `<tr>${celluleForme(j, code)}<td>${badgePosition(j.po)}${nomAvecBulle(j, code)}${etiquetteEtat(j)}</td>`

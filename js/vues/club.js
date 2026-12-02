@@ -150,7 +150,7 @@ function rendreAlignement(){
     ['ex','EX'],['ld','LD'],['ov','OV'],['profil','Profil'],['salaire','Salaire'],['ct','CT']
   ];
   const filtre = normaliserNom(ETAT.rechercheAlign || '');
-  const valeur = (j, c) => c==='profil' ? j._profil.profil : c==='forme' ? (formeDe(j, CONFIG.equipe)?.score ?? null) : j[c];
+  const valeur = (j, c) => c==='profil' ? j._profil.profil : c==='forme' ? triForme(formeDe(j, CONFIG.equipe)) : j[c];
   const liste = ETAT.roster.filter(j => !filtre
       || normaliserNom(j.nom).includes(filtre)
       || normaliserNom(j.po).includes(filtre)

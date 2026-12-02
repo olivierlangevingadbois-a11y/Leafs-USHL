@@ -798,6 +798,25 @@ const html = lireFichier('index.html')
     const premiere = doc.querySelector('#tableLigue tbody tr');
     ok(premiere.textContent.includes('Connor Bedard') && premiere.querySelector('td.forme').textContent === '🔥', 'Tri par forme : les joueurs en feu de la ligue en tête');
     ok(!!premiere.querySelector('.nom-joueur[data-equipe="TORONTO"]'), 'Mini-fiche au survol des noms de la ligue');
+    // un gros écart sous le seuil (3 points en 3 matchs pour un joueur à 0,2) ne passe pas devant un joueur en feu
+    S.poserForme({
+      [S.cleJoueur('Connor Bedard', 'TORONTO')]: [5, 3, 4, 7, 2, 15, 3, 100, '1.2.1.2.1'],
+      [S.cleJoueur('Mathew Barzal', 'TORONTO')]: [3, 1, 2, 3, 0, 6, 1, 60, '1.1.1']}, {}, 10);
+    poserStatsClub(
+      [{nom:'Connor Bedard', pos:'C', gp:10, goals:4, assists:5, pts:9, plusminus:1, pim:2, ppg:1, shg:0, gwg:1, hits:5, shots:30},
+       {nom:'Mathew Barzal', pos:'C', gp:15, goals:1, assists:2, pts:3, plusminus:-4, pim:2, ppg:0, shg:0, gwg:0, hits:5, shots:20}],
+      [{nom:'Chris Gibson', gp:10, mp:600, avg:2.8, w:5, l:4, t:1, so:0, sa:300, ga:28, svpct:0.907}]);
+    const fBz = S.formeDe(S.ETAT.roster.find(j=>j.nom==='Mathew Barzal'), 'TORONTO');
+    const fBd = S.formeDe(S.ETAT.roster.find(j=>j.nom==='Connor Bedard'), 'TORONTO');
+    ok(fBz.etat === null && fBz.score > fBd.score, 'Cas piège : Barzal a le plus gros écart mais n\'est pas «en feu» (3 points < 4)');
+    ok(S.triForme(fBd) > S.triForme(fBz), 'Tri par forme : le joueur en feu passe devant');
+    S.rendreLigue();
+    doc.querySelector('#tableLigue th[data-col="forme"]').click();
+    doc.querySelector('#tableLigue th[data-col="forme"]').click();
+    const formes = [...doc.querySelectorAll('#tableLigue tbody tr')].map(r => r.querySelector('td.forme').textContent);
+    const premierNeutre = formes.findIndex(f => f !== '🔥');
+    ok(formes.slice(premierNeutre).every(f => f !== '🔥'), 'Tri par forme : tous les 🔥 d\'abord, aucun joueur sans 🔥 parmi eux');
+    egal(formes[0], '🔥', 'Le premier est bien en feu');
     doc.getElementById('ligueEquipe').value = '';
     doc.getElementById('ligueEquipe').dispatchEvent(new W.Event('change'));
     doc.querySelector('#tableLigue th[data-col="ov"]').click();

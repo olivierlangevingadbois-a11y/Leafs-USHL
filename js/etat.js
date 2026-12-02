@@ -241,6 +241,15 @@ function formeDe(j, equipe){
       + ` · points par match : ${String(f.suite).split('.').join('-')}`};
 }
 
+/* Clé de tri de la colonne Forme : les joueurs en feu d'abord, puis les
+   autres, puis ceux à froid ; dans chaque groupe, l'écart avec la moyenne de
+   la saison. Sans ce regroupement, un joueur au gros écart qui n'atteint pas
+   le seuil (3 points en 3 matchs, par exemple) se glissait parmi les 🔥. */
+function triForme(fo){
+  if (!fo || fo.score === null || fo.score === undefined) return null;
+  return (fo.etat === 'chaud' ? 1000 : fo.etat === 'froid' ? -1000 : 0) + fo.score;
+}
+
 /* Jour de simulation en cours : le premier jour qui a encore un match à jouer. */
 function jourCourant(){
   const aVenir = ETAT.calendrier.matchs.find(m => m.bv === null);
