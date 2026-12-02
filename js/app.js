@@ -303,7 +303,7 @@ window.__TML__ = {
   alertesDG, rendreAlertes, rendreAlignement, rendreTransferts, exporterCSV, ouvrirProlongation, fermerProlongation,
   rendreProduction, projectionPlafond, rendrePlafond, rendreProgression,
   litTrios, ecritTrios, autoTrios, rendreTrios, texteTrios,
-  classementTrie, rendreClassement, contenuBulle, nomAvecBulle, poserForme, formeDe, SEUILS_FORME, celluleForme,
+  classementTrie, rendreClassement, contenuBulle, nomAvecBulle, poserForme, formeDe, triForme, SEUILS_FORME, celluleForme,
   parseSommaireMatch, formeDepuisSommaires, CLES_FORME, CLES_FORME_G, ETAT_EQUIPE, choisirEquipe, rendreEquipe, rendreCalendrier, periodesSaison,
   bilanCalendrier, matchsDe, jourCourant, projectionSaison, matchsSaisonClub, tableFormationEquipe, evaluerJoueur, iconeForme, poserCalendrier, parseCalendrier, CLES_MATCH, ficheCalendrier, ETAT_LIGUE, joueursLigueFiltres, rendreLigue,
   cotesY21De, baseS21, recotesEquipe, rendreRecotes, classementRecotes, texteClassementRecotes, rendreClassementRecotes,

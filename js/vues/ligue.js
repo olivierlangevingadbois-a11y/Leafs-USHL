@@ -96,7 +96,7 @@ function rendreLigue(){
   }
   const DU_JOUEUR = ['nom','equipe','po','age','salaire','ct', ...COTES_COLONNES];
   const valeur = (l, c) => c === 'profil' ? l.j._profil.profil
-    : c === 'forme' ? (formeDe(l.j, l.j.equipe)?.score ?? null)
+    : c === 'forme' ? triForme(formeDe(l.j, l.j.equipe))
     : c === 'ov' ? ovTri(l.j)
     : DU_JOUEUR.includes(c) ? l.j[c] : l.p?.[c];
   lignes.sort((a,b) => comparer(valeur(a, tri.col), valeur(b, tri.col), tri.desc));
